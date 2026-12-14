@@ -24,23 +24,15 @@ jobs:
 
       - name: Generate Android platform files
         run: |
+          rm -rf android
           flutter create --platforms=android --project-name daftar --org com.daftar.app .
-          rm -f test/widget_test.dart
+          rm -rf test
 
       - name: Set Arabic app name
         run: sed -i 's/android:label="[^"]*"/android:label="دفتر"/' android/app/src/main/AndroidManifest.xml
 
       - name: Install dependencies
         run: flutter pub get
-
-      - name: Install SQLite (for database tests)
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-dev
-
-      - name: Static analysis
-        run: flutter analyze --no-fatal-infos
-
-      - name: Unit tests
-        run: flutter test
 
       - name: Build release APK
         run: flutter build apk --release

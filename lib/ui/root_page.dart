@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/l10n.dart';
 import 'accounting_page.dart';
 import 'accounts_page.dart';
 import 'customers_page.dart';
@@ -9,6 +10,7 @@ import 'reports_page.dart';
 import 'sales_page.dart';
 import 'settings_page.dart';
 import 'suppliers_page.dart';
+import 'widgets.dart';
 
 class RootPage extends StatefulWidget {
   const RootPage({super.key});
@@ -39,12 +41,12 @@ class _RootPageState extends State<RootPage> {
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: (i) => setState(() => _index = i),
-          destinations: const [
-            NavigationDestination(icon: Icon(Icons.dashboard_outlined), selectedIcon: Icon(Icons.dashboard), label: 'الرئيسية'),
-            NavigationDestination(icon: Icon(Icons.receipt_long_outlined), selectedIcon: Icon(Icons.receipt_long), label: 'المبيعات'),
-            NavigationDestination(icon: Icon(Icons.shopping_cart_outlined), selectedIcon: Icon(Icons.shopping_cart), label: 'المشتريات'),
-            NavigationDestination(icon: Icon(Icons.inventory_2_outlined), selectedIcon: Icon(Icons.inventory_2), label: 'المخزون'),
-            NavigationDestination(icon: Icon(Icons.more_horiz), label: 'المزيد'),
+          destinations: [
+            NavigationDestination(icon: const Icon(Icons.home_outlined), selectedIcon: const Icon(Icons.home), label: L10n.tr('nav_home')),
+            NavigationDestination(icon: const Icon(Icons.receipt_long_outlined), selectedIcon: const Icon(Icons.receipt_long), label: L10n.tr('nav_sales')),
+            NavigationDestination(icon: const Icon(Icons.shopping_cart_outlined), selectedIcon: const Icon(Icons.shopping_cart), label: L10n.tr('nav_purchases')),
+            NavigationDestination(icon: const Icon(Icons.inventory_2_outlined), selectedIcon: const Icon(Icons.inventory_2), label: L10n.tr('nav_stock')),
+            NavigationDestination(icon: const Icon(Icons.more_horiz), label: L10n.tr('nav_more')),
           ],
         ),
       ),
@@ -57,26 +59,38 @@ class MorePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget tile(IconData icon, String title, String sub, Widget page) => Card(
+    Widget tile(IconData icon, String titleKey, String subKey, Color color, Widget page) => AppCard(
+          padding: EdgeInsets.zero,
+          onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
           child: ListTile(
-            leading: Icon(icon, color: Theme.of(context).colorScheme.secondary),
-            title: Text(title),
-            subtitle: Text(sub),
-            trailing: const Icon(Icons.chevron_left),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => page)),
+            leading: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(color: color.withOpacity(0.12), borderRadius: BorderRadius.circular(12)),
+              child: Icon(icon, color: color),
+            ),
+            title: Text(L10n.tr(titleKey), style: const TextStyle(fontWeight: FontWeight.w600)),
+            subtitle: Text(L10n.tr(subKey), maxLines: 2),
+            trailing: Icon(Icons.chevron_left, color: Theme.of(context).hintColor),
           ),
         );
     return Scaffold(
-      appBar: AppBar(title: const Text('المزيد')),
+      appBar: appBar(context, 'nav_more'),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          tile(Icons.people_alt_outlined, 'العملاء والديون', 'إدارة العملاء والدفعات والأرصدة', const CustomersPage()),
-          tile(Icons.local_shipping_outlined, 'الموردون والديون', 'إدارة الموردين وتسديد ديونهم', const SuppliersPage()),
-          tile(Icons.account_balance_wallet_outlined, 'الحسابات', 'إيرادات ومصروفات ورأس المال والمسحوبات', const AccountsPage()),
-          tile(Icons.menu_book_outlined, 'المحاسبة', 'دليل الحسابات، اليومية، الأستاذ، ميزان المراجعة', const AccountingPage()),
-          tile(Icons.bar_chart_outlined, 'التقارير', 'القوائم المالية والمبيعات والمخزون والديون', const ReportsPage()),
-          tile(Icons.settings_outlined, 'الإعدادات', 'العملة والمظهر والقفل والنسخ الاحتياطي', const SettingsPage()),
+          const SizedBox(height: 4),
+          tile(Icons.people_alt_outlined, 'more_cust_debts', 'more_cust_debts_sub', kRoyal, const CustomersPage()),
+          const SizedBox(height: 8),
+          tile(Icons.local_shipping_outlined, 'more_supp_debts', 'more_supp_debts_sub', kOrange, const SuppliersPage()),
+          const SizedBox(height: 8),
+          tile(Icons.account_balance_wallet_outlined, 'more_accounts', 'more_accounts_sub', kGreen, const AccountsPage()),
+          const SizedBox(height: 8),
+          tile(Icons.menu_book_outlined, 'more_accounting', 'more_accounting_sub', kNavy, const AccountingPage()),
+          const SizedBox(height: 8),
+          tile(Icons.bar_chart_outlined, 'more_reports', 'more_reports_sub', kRed, const ReportsPage()),
+          const SizedBox(height: 8),
+          tile(Icons.settings_outlined, 'more_settings', 'more_settings_sub', Colors.grey, const SettingsPage()),
         ],
       ),
     );

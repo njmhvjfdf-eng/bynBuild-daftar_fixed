@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'widgets.dart';
@@ -16,18 +17,19 @@ class _AccountingPageState extends State<AccountingPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('المحاسبة'),
+      appBar: appBar(
+        context,
+        'acct_title',
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
             child: SegmentedButton<int>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: 0, label: Text('دليل الحسابات'), icon: Icon(Icons.account_tree_outlined)),
-                ButtonSegment(value: 1, label: Text('دفتر اليومية'), icon: Icon(Icons.book_outlined)),
-                ButtonSegment(value: 2, label: Text('دفتر الأستاذ'), icon: Icon(Icons.menu_book_outlined)),
+              segments: [
+                ButtonSegment(value: 0, label: Text(L10n.tr('acct_guide')), icon: const Icon(Icons.account_tree_outlined)),
+                ButtonSegment(value: 1, label: Text(L10n.tr('acct_journal')), icon: const Icon(Icons.book_outlined)),
+                ButtonSegment(value: 2, label: Text(L10n.tr('acct_ledger')), icon: const Icon(Icons.menu_book_outlined)),
               ],
               selected: {_tab},
               onSelectionChanged: (v) => setState(() => _tab = v.first),
@@ -46,12 +48,14 @@ class _AccountingPageState extends State<AccountingPage> {
 
 // ─────────────────────────── دليل الحسابات ───────────────────────────
 
-const Map<String, (String, Color)> kAccountTypeMeta = {
-  'asset': ('أصول', kNavy),
-  'liability': ('التزامات', kRed),
-  'equity': ('حقوق ملكية', kOrange),
-  'revenue': ('إيرادات', kGreen),
-  'expense': ('مصروفات', kRed),
+const List<String> kAccountTypes = ['asset', 'liability', 'equity', 'revenue', 'expense'];
+
+const Map<String, Color> kAccountTypeColors = {
+  'asset': kNavy,
+  'liability': kRed,
+  'equity': kOrange,
+  'revenue': kGreen,
+  'expense': kRed,
 };
 
 class _AccountsTab extends StatelessWidget {
@@ -71,41 +75,39 @@ class _AccountsTab extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(12),
           children: [
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.all(12),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                  children: [
-                    for (final e in kAccountTypeMeta.entries)
-                      Column(
-                        children: [
-                          Text(e.value.$1, style: Theme.of(context).textTheme.labelMedium),
-                          const SizedBox(height: 4),
-                          Text('${groups[e.key]?.length ?? 0}', style: TextStyle(color: e.value.$2, fontWeight: FontWeight.bold)),
-                        ],
-                      ),
-                  ],
-                ),
+            AppCard(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                children: [
+                  for (final type in kAccountTypes)
+                    Column(
+                      children: [
+                        Text(L10n.accType(type), style: Theme.of(context).textTheme.labelMedium),
+                        const SizedBox(height: 4),
+                        Text('${groups[type]?.length ?? 0}', style: TextStyle(color: kAccountTypeColors[type], fontWeight: FontWeight.bold)),
+                      ],
+                    ),
+                ],
               ),
             ),
-            for (final e in kAccountTypeMeta.entries) ...[
-              SectionTitle(e.value.$1),
-              Card(
+            for (final type in kAccountTypes) ...[
+              SectionTitle(L10n.accType(type)),
+              AppCard(
+                padding: EdgeInsets.zero,
                 child: Column(
                   children: [
-                    for (final a in groups[e.key] ?? [])
+                    for (final a in groups[type] ?? [])
                       Builder(builder: (context) {
                         final b = bal[a.id];
-                        final balance = b == null ? 0 : (e.key == 'asset' || e.key == 'expense') ? b.debit - b.credit : b.credit - b.debit;
+                        final balance = b == null ? 0 : (type == 'asset' || type == 'expense') ? b.debit - b.credit : b.credit - b.debit;
                         return ListTile(
                           dense: true,
                           leading: Text(a.code, style: const TextStyle(fontFamily: 'monospace', fontSize: 12)),
-                          title: Text(a.name),
-                          subtitle: a.parentId != null ? const Text('حساب فرعي') : null,
+                          title: Text(L10n.trv(a.name)),
+                          subtitle: a.parentId != null ? Text(L10n.tr('acc_sub_account')) : null,
                           trailing: Text(
-                            balance == 0 ? '—' : Fmt.money(balance),
-                            style: TextStyle(fontWeight: FontWeight.bold, color: balance == 0 ? null : e.value.$2),
+                            balance == 0 ? L10n.tr('none') : Fmt.money(balance),
+                            style: TextStyle(fontWeight: FontWeight.bold, color: balance == 0 ? null : kAccountTypeColors[type]),
                           ),
                         );
                       }),
@@ -136,71 +138,62 @@ class _JournalTabState extends State<_JournalTab> {
   Widget build(BuildContext context) {
     return Column(
       children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-          child: TextField(
-            decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'بحث في وصف القيد', isDense: true),
-            onChanged: (v) => setState(() => _q = v),
-          ),
-        ),
+        SearchField(hintKey: 'acct_journal_search', onChanged: (v) => setState(() => _q = v)),
         Expanded(
           child: Loader<List<JournalEntry>>(
             depKey: _q,
             load: () => Repo.instance.journal(q: _q),
             builder: (context, list) {
               if (list.isEmpty) {
-                return const EmptyState(icon: Icons.book_outlined, text: 'لا توجد قيود بعد.\nكل عملية بيع أو شراء أو دفع تُنشئ قيداً تلقائياً.');
+                return EmptyState(icon: Icons.book_outlined, text: L10n.tr('acct_journal_empty'));
               }
               return ListView(
                 padding: const EdgeInsets.all(12),
                 children: [
                   for (final e in list)
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(10),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              children: [
-                                CircleAvatar(
-                                  radius: 14,
-                                  backgroundColor: (e.balanced ? kGreen : kRed).withOpacity(0.14),
-                                  child: Icon(e.balanced ? Icons.check : Icons.error_outline, size: 16, color: e.balanced ? kGreen : kRed),
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(child: Text('قيد #${e.number} • ${e.date}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                                Text(e.description, style: Theme.of(context).textTheme.bodySmall),
-                              ],
-                            ),
-                            const SizedBox(height: 8),
-                            for (final l in e.lines)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 2),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      flex: 3,
-                                      child: Padding(
-                                        padding: EdgeInsetsDirectional.only(start: l.debit > 0 ? 0 : 20),
-                                        child: Text(l.accountName, style: const TextStyle(fontSize: 13)),
-                                      ),
-                                    ),
-                                    Expanded(flex: 2, child: Text(l.debit > 0 ? Fmt.money(l.debit) : '', textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
-                                    Expanded(flex: 2, child: Text(l.credit > 0 ? Fmt.money(l.credit) : '', textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
-                                  ],
-                                ),
+                    AppCard(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              CircleAvatar(
+                                radius: 14,
+                                backgroundColor: (e.balanced ? kGreen : kRed).withOpacity(0.14),
+                                child: Icon(e.balanced ? Icons.check : Icons.error_outline, size: 16, color: e.balanced ? kGreen : kRed),
                               ),
-                            const Divider(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('الإجمالي', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                                Text('${Fmt.money(e.totalDebit)} / ${Fmt.money(e.totalCredit)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
-                              ],
+                              const SizedBox(width: 8),
+                              Expanded(child: Text('${L10n.tr('acct_entry')} #${e.number} • ${e.date}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                              Text(L10n.trv(e.description), style: Theme.of(context).textTheme.bodySmall),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          for (final l in e.lines)
+                            Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 2),
+                              child: Row(
+                                children: [
+                                  Expanded(
+                                    flex: 3,
+                                    child: Padding(
+                                      padding: EdgeInsetsDirectional.only(start: l.debit > 0 ? 0 : 20),
+                                      child: Text(L10n.trv(l.accountName), style: const TextStyle(fontSize: 13)),
+                                    ),
+                                  ),
+                                  Expanded(flex: 2, child: Text(l.debit > 0 ? Fmt.money(l.debit) : '', textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
+                                  Expanded(flex: 2, child: Text(l.credit > 0 ? Fmt.money(l.credit) : '', textAlign: TextAlign.end, style: const TextStyle(fontSize: 13))),
+                                ],
+                              ),
                             ),
-                          ],
-                        ),
+                          const Divider(),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Text(L10n.tr('acct_total'), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                              Text('${Fmt.money(e.totalDebit)} / ${Fmt.money(e.totalCredit)}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13)),
+                            ],
+                          ),
+                        ],
                       ),
                     ),
                   const SizedBox(height: 24),
@@ -238,20 +231,20 @@ class _LedgerTabState extends State<_LedgerTab> {
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
               child: DropdownButtonFormField<int>(
                 value: selected?.id,
-                decoration: const InputDecoration(labelText: 'اختر الحساب', isDense: true),
-                items: [for (final a in accounts) DropdownMenuItem(value: a.id, child: Text('${a.code} - ${a.name}'))],
+                decoration: InputDecoration(labelText: L10n.tr('acct_choose_account'), isDense: true),
+                items: [for (final a in accounts) DropdownMenuItem(value: a.id, child: Text('${a.code} - ${L10n.trv(a.name)}'))],
                 onChanged: (v) => setState(() => _accountId = v),
               ),
             ),
             Expanded(
               child: _accountId == null
-                  ? const EmptyState(icon: Icons.menu_book_outlined, text: 'اختر حساباً لعرض حركاته ورصيده الجاري')
+                  ? EmptyState(icon: Icons.menu_book_outlined, text: L10n.tr('acct_ledger_hint'))
                   : Loader<List<(JournalEntry, JournalLine)>>(
                       depKey: _accountId,
                       load: () => Repo.instance.accountLedger(_accountId!),
                       builder: (context, list) {
                         if (list.isEmpty) {
-                          return const EmptyState(icon: Icons.menu_book_outlined, text: 'لا توجد حركات على هذا الحساب');
+                          return EmptyState(icon: Icons.menu_book_outlined, text: L10n.tr('acct_no_movements'));
                         }
                         var running = 0;
                         final rows = <(JournalEntry, JournalLine, int)>[];
@@ -263,34 +256,35 @@ class _LedgerTabState extends State<_LedgerTab> {
                         return ListView(
                           padding: const EdgeInsets.all(12),
                           children: [
-                            Card(
-                              child: Padding(
-                                padding: const EdgeInsets.all(12),
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceAround,
-                                  children: [
-                                    Column(children: [Text('الرصيد الحالي', style: Theme.of(context).textTheme.labelMedium), const SizedBox(height: 4), Text(Fmt.money(running), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
-                                    Column(children: [Text('عدد الحركات', style: Theme.of(context).textTheme.labelMedium), const SizedBox(height: 4), Text('${list.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
-                                  ],
-                                ),
+                            AppCard(
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.spaceAround,
+                                children: [
+                                  Column(children: [Text(L10n.tr('acct_current_balance'), style: Theme.of(context).textTheme.labelMedium), const SizedBox(height: 4), Text(Fmt.money(running), style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
+                                  Column(children: [Text(L10n.tr('acct_move_count'), style: Theme.of(context).textTheme.labelMedium), const SizedBox(height: 4), Text('${list.length}', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16))]),
+                                ],
                               ),
                             ),
                             for (final r in rows.reversed)
-                              Card(
-                                child: ListTile(
-                                  dense: true,
-                                  title: Text(r.$1.description, maxLines: 1, overflow: TextOverflow.ellipsis),
-                                  subtitle: Text('${r.$1.date} • قيد #${r.$1.number}${(r.$2.memo ?? '').isEmpty ? '' : ' • ${r.$2.memo}'}'),
-                                  trailing: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    crossAxisAlignment: CrossAxisAlignment.end,
-                                    children: [
-                                      Text(
-                                        '${r.$2.debit > 0 ? '+' : ''}${Fmt.money(r.$2.debit - r.$2.credit, symbol: false)}',
-                                        style: TextStyle(fontWeight: FontWeight.bold, color: r.$2.debit > 0 ? kGreen : kRed, fontSize: 13),
-                                      ),
-                                      Text('الرصيد: ${Fmt.money(r.$3, symbol: false)}', style: Theme.of(context).textTheme.labelSmall),
-                                    ],
+                              Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: AppCard(
+                                  padding: EdgeInsets.zero,
+                                  child: ListTile(
+                                    dense: true,
+                                    title: Text(L10n.trv(r.$1.description), maxLines: 1, overflow: TextOverflow.ellipsis),
+                                    subtitle: Text('${r.$1.date} • ${L10n.tr('acct_entry')} #${r.$1.number}${(r.$2.memo ?? '').isEmpty ? '' : ' • ${L10n.trv(r.$2.memo)}'}'),
+                                    trailing: Column(
+                                      mainAxisAlignment: MainAxisAlignment.center,
+                                      crossAxisAlignment: CrossAxisAlignment.end,
+                                      children: [
+                                        Text(
+                                          '${r.$2.debit > 0 ? '+' : ''}${Fmt.money(r.$2.debit - r.$2.credit, symbol: false)}',
+                                          style: TextStyle(fontWeight: FontWeight.bold, color: r.$2.debit > 0 ? kGreen : kRed, fontSize: 13),
+                                        ),
+                                        Text('${L10n.tr('acct_balance')}: ${Fmt.money(r.$3, symbol: false)}', style: Theme.of(context).textTheme.labelSmall),
+                                      ],
+                                    ),
                                   ),
                                 ),
                               ),

@@ -5,14 +5,109 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 
-const kNavy = Color(0xFF1B2F55);
+// ─────────────────────────── نظام التصميم ───────────────────────────
+
+const kNavy = Color(0xFF152C4E);
+const kRoyal = Color(0xFF2E6BE6);
 const kGreen = Color(0xFF2E9E6B);
 const kRed = Color(0xFFD64545);
 const kOrange = Color(0xFFE08A1E);
+const kBg = Color(0xFFF4F6FA);
 
-const List<String> kPaymentMethods = ['نقدي', 'تحويل بنكي', 'بطاقة', 'أخرى'];
+/// تدرّج الهيدر الأساسي (كحلي → أزرق ملكي).
+const kHeaderGradient = LinearGradient(
+  colors: [kNavy, kRoyal],
+  begin: AlignmentDirectional.topStart,
+  end: AlignmentDirectional.bottomEnd,
+);
+
+/// بطاقة حديثة بحواف ناعمة وظل خفيف.
+class AppCard extends StatelessWidget {
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final Color? color;
+  final VoidCallback? onTap;
+  const AppCard({super.key, required this.child, this.padding = const EdgeInsets.all(12), this.color, this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    final card = Container(
+      decoration: BoxDecoration(
+        color: color ?? Theme.of(context).colorScheme.surface,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [BoxShadow(color: kNavy.withOpacity(0.06), blurRadius: 12, offset: const Offset(0, 4))],
+      ),
+      padding: padding,
+      child: child,
+    );
+    if (onTap == null) return card;
+    return InkWell(onTap: onTap, borderRadius: BorderRadius.circular(16), child: card);
+  }
+}
+
+/// بطاقة إحصائية ملوّنة بنمط لوحة التحكم (خلفية فاتحة + أيقونة + قيمة كبيرة).
+class StatCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final bool up;
+  const StatCard({super.key, required this.title, required this.value, required this.icon, required this.color, this.up = true});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        color: color.withOpacity(0.10),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: color.withOpacity(0.18)),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: color.withOpacity(0.9), fontWeight: FontWeight.w600)),
+              ),
+              Icon(icon, size: 18, color: color),
+            ],
+          ),
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: Text(value, style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold, color: color)),
+          ),
+          const SizedBox(height: 2),
+          Row(
+            children: [
+              Expanded(
+                child: Text(Fmt.currency.symbol, style: TextStyle(fontSize: 11, color: color.withOpacity(0.75))),
+              ),
+              Icon(up ? Icons.trending_up : Icons.trending_down, size: 16, color: color.withOpacity(0.8)),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// شريط علوي بتدرّج الكحلي مع نص أبيض.
+PreferredSizeWidget appBar(BuildContext context, String titleKey, {List<Widget>? actions, PreferredSizeWidget? bottom}) {
+  return AppBar(
+    title: Text(L10n.tr(titleKey)),
+    actions: actions,
+    bottom: bottom,
+    flexibleSpace: Container(decoration: const BoxDecoration(gradient: kHeaderGradient)),
+  );
+}
 
 /// يحمّل البيانات ويعيد التحميل تلقائياً عند أي تغيير في قاعدة البيانات أو تغيّر [depKey].
 class Loader<T> extends StatefulWidget {
@@ -45,7 +140,7 @@ class _LoaderState<T> extends State<Loader<T>> {
           return Center(
             child: Padding(
               padding: const EdgeInsets.all(24),
-              child: Text('تعذّر تحميل البيانات\n${snap.error}', textAlign: TextAlign.center),
+              child: Text('${L10n.tr('load_error')}\n${snap.error}', textAlign: TextAlign.center),
             ),
           );
         }
@@ -81,45 +176,6 @@ class EmptyState extends StatelessWidget {
   }
 }
 
-class StatCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-  const StatCard({super.key, required this.title, required this.value, required this.icon, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      margin: EdgeInsets.zero,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        child: Row(
-          children: [
-            CircleAvatar(backgroundColor: color.withOpacity(0.14), child: Icon(icon, color: color)),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, maxLines: 1, overflow: TextOverflow.ellipsis, style: Theme.of(context).textTheme.labelMedium),
-                  const SizedBox(height: 2),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: AlignmentDirectional.centerStart,
-                    child: Text(value, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 class SectionTitle extends StatelessWidget {
   final String text;
   final Widget? trailing;
@@ -139,15 +195,25 @@ class SectionTitle extends StatelessWidget {
   }
 }
 
-Future<bool> confirmDialog(BuildContext context, String title, String message, {String confirmText = 'حذف'}) async {
+/// عنوان قسم مترجم.
+class TSectionTitle extends StatelessWidget {
+  final String textKey;
+  final Widget? trailing;
+  const TSectionTitle(this.textKey, {super.key, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => SectionTitle(L10n.tr(textKey), trailing: trailing);
+}
+
+Future<bool> confirmDialog(BuildContext context, String title, String message, {String? confirmTextKey}) async {
   final r = await showDialog<bool>(
     context: context,
     builder: (c) => AlertDialog(
       title: Text(title),
       content: Text(message),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(confirmText)),
+        TextButton(onPressed: () => Navigator.pop(c, false), child: Text(L10n.tr('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(confirmTextKey == null ? L10n.tr('delete') : L10n.tr(confirmTextKey))),
       ],
     ),
   );
@@ -170,9 +236,9 @@ Future<bool> guard(BuildContext context, Future<void> Function() action) async {
     await action();
     return true;
   } on AppException catch (e) {
-    if (context.mounted) showMsg(context, e.message, error: true);
+    if (context.mounted) showMsg(context, L10n.trError(e.message), error: true);
   } catch (e) {
-    if (context.mounted) showMsg(context, 'حدث خطأ أثناء تنفيذ العملية: $e', error: true);
+    if (context.mounted) showMsg(context, '${L10n.tr('op_error')}: $e', error: true);
   }
   return false;
 }
@@ -198,14 +264,15 @@ Future<String?> promptText(BuildContext context, String title, String label) {
       title: Text(title),
       content: TextField(controller: ctl, autofocus: true, decoration: InputDecoration(labelText: label)),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
-        FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: const Text('حفظ')),
+        TextButton(onPressed: () => Navigator.pop(c), child: Text(L10n.tr('cancel'))),
+        FilledButton(onPressed: () => Navigator.pop(c, ctl.text.trim()), child: Text(L10n.tr('save'))),
       ],
     ),
   );
 }
 
-final _numFormatter = FilteringTextInputFormatter.allow(RegExp(r'[0-9\u0660-\u0669\u06F0-\u06F9.\u066B]'));
+/// يقبل الأرقام الإنجليزية وفاصلة عشرية إنجليزية فقط (تُعرض وتُخزن أرقام إنجليزية دائماً).
+final _numFormatter = FilteringTextInputFormatter.allow(RegExp(r'[0-9.]'));
 
 class MoneyField extends StatelessWidget {
   final TextEditingController controller;
@@ -225,11 +292,11 @@ class MoneyField extends StatelessWidget {
       decoration: InputDecoration(labelText: label, suffixText: Fmt.currency.symbol),
       validator: (v) {
         final t = (v ?? '').trim();
-        if (t.isEmpty) return required ? 'هذا الحقل مطلوب' : null;
+        if (t.isEmpty) return required ? L10n.tr('required_field') : null;
         final c = Fmt.parseCents(t);
-        if (c == null) return 'قيمة غير صحيحة';
-        if (c < 0) return 'لا يمكن أن تكون القيمة سالبة';
-        if (!allowZero && c == 0) return 'يجب أن تكون القيمة أكبر من صفر';
+        if (c == null) return L10n.tr('invalid_value');
+        if (c < 0) return L10n.tr('negative_value');
+        if (!allowZero && c == 0) return L10n.tr('must_be_positive');
         return null;
       },
     );
@@ -254,9 +321,9 @@ class QtyField extends StatelessWidget {
       decoration: InputDecoration(labelText: label, helperText: helper),
       validator: (v) {
         final q = Fmt.parseQty(v ?? '');
-        if (q == null) return 'قيمة غير صحيحة';
-        if (q < 0) return 'لا يمكن أن تكون سالبة';
-        if (!allowZero && q == 0) return 'يجب أن تكون أكبر من صفر';
+        if (q == null) return L10n.tr('invalid_value');
+        if (q < 0) return L10n.tr('negative_value');
+        if (!allowZero && q == 0) return L10n.tr('must_be_positive');
         return null;
       },
     );
@@ -266,8 +333,8 @@ class QtyField extends StatelessWidget {
 class DateField extends StatelessWidget {
   final DateTime value;
   final ValueChanged<DateTime> onChanged;
-  final String label;
-  const DateField({super.key, required this.value, required this.onChanged, this.label = 'التاريخ'});
+  final String? label;
+  const DateField({super.key, required this.value, required this.onChanged, this.label});
 
   @override
   Widget build(BuildContext context) {
@@ -282,12 +349,19 @@ class DateField extends StatelessWidget {
         if (d != null) onChanged(d);
       },
       child: InputDecorator(
-        decoration: InputDecoration(labelText: label, suffixIcon: const Icon(Icons.calendar_today)),
+        decoration: InputDecoration(labelText: label ?? L10n.tr('date'), suffixIcon: const Icon(Icons.calendar_today)),
         child: Text(Fmt.date(value)),
       ),
     );
   }
 }
+
+/// طرق الدفع المخزّنة (ثابتة في قاعدة البيانات) — تُعرض مترجمة عبر [L10n.trv].
+const List<String> kPaymentMethods = ['نقدي', 'تحويل بنكي', 'بطاقة', 'أخرى'];
+
+/// قائمة طرق الدفع كعناصر Dropdown مترجمة.
+List<DropdownMenuItem<String>> paymentMethodItems() =>
+    [for (final m in kPaymentMethods) DropdownMenuItem(value: m, child: Text(L10n.trv(m)))];
 
 class PaymentInput {
   final int amount;
@@ -331,31 +405,56 @@ class _PaymentDialogState extends State<_PaymentDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              if (widget.max != null) ...[Text('الحد الأقصى: ${Fmt.money(widget.max!)}'), const SizedBox(height: 12)],
-              MoneyField(controller: _amount, label: 'المبلغ'),
+              if (widget.max != null) ...[Text('${L10n.tr('pay_max')}: ${Fmt.money(widget.max!)}'), const SizedBox(height: 12)],
+              MoneyField(controller: _amount, label: L10n.tr('amount')),
               const SizedBox(height: 12),
               DateField(value: _date, onChanged: (d) => setState(() => _date = d)),
               const SizedBox(height: 12),
-              TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)')),
+              TextFormField(controller: _note, decoration: InputDecoration(labelText: L10n.tr('pay_note'))),
             ],
           ),
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(L10n.tr('cancel'))),
         FilledButton(
           onPressed: () {
             if (!_key.currentState!.validate()) return;
             final a = Fmt.parseCents(_amount.text)!;
             if (widget.max != null && a > widget.max!) {
-              showMsg(context, 'المبلغ أكبر من المتبقي', error: true);
+              showMsg(context, L10n.tr('pay_too_much'), error: true);
               return;
             }
             Navigator.pop(context, PaymentInput(a, _date, _note.text.trim()));
           },
-          child: const Text('حفظ'),
+          child: Text(L10n.tr('save')),
         ),
       ],
+    );
+  }
+}
+
+/// شريط بحث موحد.
+class SearchField extends StatelessWidget {
+  final String hintKey;
+  final ValueChanged<String> onChanged;
+  const SearchField({super.key, required this.hintKey, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+      child: TextField(
+        decoration: InputDecoration(
+          prefixIcon: const Icon(Icons.search),
+          hintText: L10n.tr(hintKey),
+          isDense: true,
+          filled: true,
+          fillColor: Theme.of(context).colorScheme.surface,
+          border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
+        ),
+        onChanged: onChanged,
+      ),
     );
   }
 }

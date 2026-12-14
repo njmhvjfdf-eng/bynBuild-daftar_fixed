@@ -1,5 +1,7 @@
 import 'dart:ui' show Color;
 
+import '../core/l10n.dart';
+
 class AppException implements Exception {
   final String message;
   AppException(this.message);
@@ -141,9 +143,7 @@ class Invoice {
   int get remaining => total - paidTotal;
   /// حالة السداد (paid | partial | unpaid | cancelled)
   String get payStatus => cancelled ? 'cancelled' : (remaining <= 0 ? 'paid' : (paidTotal > 0 ? 'partial' : 'unpaid'));
-  String get statusLabel => cancelled
-      ? 'ملغاة'
-      : (payStatus == 'paid' ? 'مدفوعة' : (payStatus == 'partial' ? 'مدفوعة جزئياً' : 'غير مدفوعة'));
+  String get statusLabel => L10n.invoiceStatusLabel(cancelled: cancelled, payStatus: payStatus);
 }
 
 class InvoiceItem {
@@ -241,9 +241,7 @@ class PurchaseInvoice {
   int get remaining => total - paidTotal;
   /// حالة السداد (paid | partial | unpaid | cancelled)
   String get payStatus => cancelled ? 'cancelled' : (remaining <= 0 ? 'paid' : (paidTotal > 0 ? 'partial' : 'unpaid'));
-  String get statusLabel => cancelled
-      ? 'ملغاة'
-      : (payStatus == 'paid' ? 'مدفوعة' : (payStatus == 'partial' ? 'مدفوعة جزئياً' : 'غير مدفوعة'));
+  String get statusLabel => L10n.invoiceStatusLabel(cancelled: cancelled, payStatus: payStatus);
 }
 
 class PurchaseItem {

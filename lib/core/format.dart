@@ -1,17 +1,22 @@
 import 'package:intl/intl.dart';
+import 'l10n.dart';
 
 class CurrencyDef {
   final String code;
-  final String name;
+  final String nameAr;
+  final String nameEn;
   final String symbol;
   final int decimals;
-  const CurrencyDef(this.code, this.name, this.symbol, this.decimals);
+  const CurrencyDef(this.code, this.nameAr, this.nameEn, this.symbol, this.decimals);
+
+  /// اسم العملة بلغة الواجهة الحالية.
+  String get name => L10n.isAr ? nameAr : nameEn;
 }
 
 const List<CurrencyDef> kCurrencies = [
-  CurrencyDef('SYP', 'الليرة السورية', 'ل.س', 0),
-  CurrencyDef('USD', 'الدولار الأمريكي', r'$', 2),
-  CurrencyDef('TRY', 'الليرة التركية', '₺', 2),
+  CurrencyDef('SYP', 'الليرة السورية', 'Syrian Pound', 'ل.س', 0),
+  CurrencyDef('USD', 'الدولار الأمريكي', 'US Dollar', r'$', 2),
+  CurrencyDef('TRY', 'الليرة التركية', 'Turkish Lira', '₺', 2),
 ];
 
 /// جميع المبالغ تُخزَّن كأعداد صحيحة (المبلغ × 100) لتفادي أخطاء الفاصلة العشرية.

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/l10n.dart';
 import '../data/reports.dart';
 import '../services/export.dart';
 import 'widgets.dart';
@@ -15,11 +16,11 @@ class _ReportsPageState extends State<ReportsPage> {
   DateTimeRange? _custom;
 
   static const Map<String, String> _presets = {
-    'today': 'اليوم',
-    '7d': 'آخر 7 أيام',
-    'month': 'هذا الشهر',
-    'year': 'هذه السنة',
-    'all': 'الكل',
+    'today': 'rep_p_today',
+    '7d': 'rep_p_7d',
+    'month': 'rep_p_month',
+    'year': 'rep_p_year',
+    'all': 'rep_p_all',
   };
 
   (DateTime?, DateTime?) _period() {
@@ -60,7 +61,7 @@ class _ReportsPageState extends State<ReportsPage> {
   Widget build(BuildContext context) {
     final uses = Reports.usesPeriod(_kind);
     return Scaffold(
-      appBar: AppBar(title: const Text('التقارير')),
+      appBar: appBar(context, 'rep_title'),
       body: Column(
         children: [
           SingleChildScrollView(
@@ -71,7 +72,7 @@ class _ReportsPageState extends State<ReportsPage> {
                 for (final e in Reports.kinds.entries)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: ChoiceChip(label: Text(e.value), selected: _kind == e.key, onSelected: (_) => setState(() => _kind = e.key)),
+                    child: ChoiceChip(label: Text(L10n.tr('rep_kind_${e.key}')), selected: _kind == e.key, onSelected: (_) => setState(() => _kind = e.key)),
                   ),
               ],
             ),
@@ -85,11 +86,11 @@ class _ReportsPageState extends State<ReportsPage> {
                   for (final e in _presets.entries)
                     Padding(
                       padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: FilterChip(label: Text(e.value), selected: _preset == e.key, onSelected: (_) => setState(() => _preset = e.key)),
+                      child: FilterChip(label: Text(L10n.tr(e.value)), selected: _preset == e.key, onSelected: (_) => setState(() => _preset = e.key)),
                     ),
                   FilterChip(
                     avatar: const Icon(Icons.date_range, size: 18),
-                    label: const Text('فترة مخصصة'),
+                    label: Text(L10n.tr('custom_period')),
                     selected: _preset == 'custom',
                     onSelected: (_) => _pickRange(),
                   ),
@@ -124,7 +125,7 @@ class _ReportsPageState extends State<ReportsPage> {
               child: OutlinedButton.icon(
                 onPressed: () => guard(context, () => ExportService.shareCsv(d)),
                 icon: const Icon(Icons.table_chart_outlined),
-                label: const Text('تصدير CSV'),
+                label: Text(L10n.tr('rep_export_csv')),
               ),
             ),
             const SizedBox(width: 8),
@@ -132,7 +133,7 @@ class _ReportsPageState extends State<ReportsPage> {
               child: OutlinedButton.icon(
                 onPressed: () => guard(context, () => ExportService.sharePdf(d)),
                 icon: const Icon(Icons.picture_as_pdf_outlined),
-                label: const Text('تصدير PDF'),
+                label: Text(L10n.tr('rep_export_pdf')),
               ),
             ),
           ],
@@ -145,22 +146,18 @@ class _ReportsPageState extends State<ReportsPage> {
             for (final s in d.summary)
               SizedBox(
                 width: (MediaQuery.sizeOf(context).width - 40) / 2,
-                child: Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(s[0], style: Theme.of(context).textTheme.labelMedium),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: AlignmentDirectional.centerStart,
-                          child: Text(s[1], style: const TextStyle(fontWeight: FontWeight.bold)),
-                        ),
-                      ],
-                    ),
+                child: AppCard(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(s[0], style: Theme.of(context).textTheme.labelMedium),
+                      const SizedBox(height: 4),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(s[1], style: const TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -168,24 +165,22 @@ class _ReportsPageState extends State<ReportsPage> {
         ),
         if (d.chart.isNotEmpty) ...[
           const SizedBox(height: 10),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  if (d.legend.isNotEmpty) Legend(names: d.legend),
-                  BarsChart(points: d.chart, height: 230),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (d.legend.isNotEmpty) Legend(names: [for (final l in d.legend) L10n.trv(l)]),
+                BarsChart(points: d.chart, height: 230),
+              ],
             ),
           ),
         ],
         const SizedBox(height: 10),
         if (d.rows.isEmpty)
-          const SizedBox(height: 200, child: EmptyState(icon: Icons.insert_chart_outlined, text: 'لا توجد بيانات في هذه الفترة'))
+          SizedBox(height: 200, child: EmptyState(icon: Icons.insert_chart_outlined, text: L10n.tr('rep_empty')))
         else
-          Card(
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 4),
             child: SingleChildScrollView(
               scrollDirection: Axis.horizontal,
               child: DataTable(
@@ -195,7 +190,7 @@ class _ReportsPageState extends State<ReportsPage> {
                 dataRowMaxHeight: 48,
                 columns: [for (final h in d.headers) DataColumn(label: Text(h, style: const TextStyle(fontWeight: FontWeight.bold)))],
                 rows: [
-                  for (final r in d.rows) DataRow(cells: [for (final c in r) DataCell(Text(c))]),
+                  for (final r in d.rows) DataRow(cells: [for (final c in r) DataCell(Text(L10n.trv(c)))]),
                 ],
               ),
             ),

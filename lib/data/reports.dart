@@ -1,4 +1,5 @@
 import '../core/format.dart';
+import '../core/l10n.dart';
 import 'analytics.dart';
 import 'db.dart';
 import 'journal.dart';
@@ -34,20 +35,20 @@ class _AccBal {
 }
 
 class Reports {
-  static const Map<String, String> kinds = {
-    'pnl': 'الأرباح والخسائر',
-    'balance': 'المركز المالي',
-    'trial': 'ميزان المراجعة',
-    'cashflow': 'التدفقات النقدية',
-    'daily': 'المبيعات اليومية',
-    'monthly': 'المبيعات الشهرية',
-    'purchases': 'المشتريات',
-    'cash': 'المصروفات والإيرادات',
-    'capital': 'رأس المال',
-    'inventory': 'المخزون',
-    'debts': 'ديون العملاء',
-    'sdebts': 'ديون الموردين',
-  };
+  static Map<String, String> get kinds => {
+        'pnl': L10n.tr('rep_t_pnl'),
+        'balance': L10n.tr('rep_t_balance'),
+        'trial': L10n.tr('rep_t_trial'),
+        'cashflow': L10n.tr('rep_t_cashflow'),
+        'daily': L10n.tr('rep_t_sales_daily'),
+        'monthly': L10n.tr('rep_t_sales_monthly'),
+        'purchases': L10n.tr('rep_t_purchases'),
+        'cash': L10n.tr('rep_t_cash'),
+        'capital': L10n.tr('rep_t_capital'),
+        'inventory': L10n.tr('rep_t_inventory'),
+        'debts': L10n.tr('rep_t_debts'),
+        'sdebts': L10n.tr('rep_t_sdebts'),
+      };
 
   static bool usesPeriod(String kind) => kind != 'inventory' && kind != 'debts' && kind != 'sdebts';
 
@@ -55,8 +56,10 @@ class Reports {
     final f = from == null ? null : Fmt.date(from);
     final t = to == null ? null : Fmt.date(to);
     final period = !usesPeriod(kind)
-        ? 'الوضع الحالي'
-        : (f == null && t == null ? 'كل الفترات' : 'من ${f ?? '...'} إلى ${t ?? '...'}');
+        ? L10n.tr('rep_period_current')
+        : (f == null && t == null
+            ? L10n.tr('rep_period_all')
+            : L10n.tr('rep_period_from_to').replaceAll('{f}', f ?? '...').replaceAll('{t}', t ?? '...'));
     switch (kind) {
       case 'pnl':
         return _pnl(f, t, period);
@@ -83,7 +86,7 @@ class Reports {
       case 'sdebts':
         return _sdebts(period);
     }
-    throw AppException('نوع التقرير غير معروف');
+    throw AppException(L10n.tr('rep_unknown_kind'));
   }
 
   /// أرصدة الحسابات من القيود حتى تاريخ معين، مقيدة بنوع الحساب.
@@ -133,14 +136,14 @@ class Reports {
       [net >= 0 ? 'صافي الربح' : 'صافي الخسارة', Fmt.money(net)],
     ];
     return ReportData(
-      title: 'قائمة الأرباح والخسائر',
+      title: L10n.tr('rep_t_pnl'),
       period: period,
       summary: [
-        ['إجمالي الإيرادات', Fmt.money(totalRev)],
-        ['إجمالي المصروفات', Fmt.money(totalExp)],
-        [net >= 0 ? 'صافي الربح' : 'صافي الخسارة', Fmt.money(net)],
+        [L10n.tr('rep_s_total_income'), Fmt.money(totalRev)],
+        [L10n.tr('rep_s_total_expenses'), Fmt.money(totalExp)],
+        [L10n.tr(net >= 0 ? 'rep_s_net_profit' : 'rep_s_net_loss'), Fmt.money(net)],
       ],
-      headers: ['البند', 'المبلغ'],
+      headers: [L10n.tr('rep_h_item'), L10n.tr('rep_h_amount')],
       rows: rows,
       highlightTotalRow: true,
       chart: [
@@ -170,20 +173,20 @@ class Reports {
       ['إجمالي الالتزامات', Fmt.money(totalLiabs)],
       ['حقوق الملكية', ''],
       for (final b in equityAccs) ['     ${b.account.name}', Fmt.money(b.balance)],
-      ['     الأرباح المبقاة (صافي دخل الفترة)', Fmt.money(netIncome)],
-      ['إجمالي حقوق الملكية', Fmt.money(totalEquity)],
-      ['الالتزامات وحقوق الملكية', Fmt.money(totalLiabs + totalEquity)],
+      ['     ${L10n.tr('rep_s_retained')}', Fmt.money(netIncome)],
+      [L10n.tr('rep_s_total_equity'), Fmt.money(totalEquity)],
+      [L10n.tr('rep_s_liab_equity'), Fmt.money(totalLiabs + totalEquity)],
     ];
     return ReportData(
-      title: 'قائمة المركز المالي (الميزانية)',
+      title: L10n.tr('rep_t_balance'),
       period: period,
       summary: [
-        ['إجمالي الأصول', Fmt.money(totalAssets)],
-        ['إجمالي الالتزامات', Fmt.money(totalLiabs)],
-        ['إجمالي حقوق الملكية', Fmt.money(totalEquity)],
-        ['الفرق (يجب أن يكون صفراً)', Fmt.money(totalAssets - totalLiabs - totalEquity)],
+        [L10n.tr('rep_s_total_assets'), Fmt.money(totalAssets)],
+        [L10n.tr('rep_s_total_liabilities'), Fmt.money(totalLiabs)],
+        [L10n.tr('rep_s_total_equity'), Fmt.money(totalEquity)],
+        [L10n.tr('rep_s_balance_zero'), Fmt.money(totalAssets - totalLiabs - totalEquity)],
       ],
-      headers: ['البند', 'المبلغ'],
+      headers: [L10n.tr('rep_h_item'), L10n.tr('rep_h_amount')],
       rows: rows,
       highlightTotalRow: true,
     );
@@ -197,15 +200,15 @@ class Reports {
       tc += r.credit;
     }
     return ReportData(
-      title: 'ميزان المراجعة',
+      title: L10n.tr('rep_t_trial'),
       period: period,
       summary: [
-        ['عدد الحسابات', '${rows.length}'],
-        ['إجمالي المدين', Fmt.money(td)],
-        ['إجمالي الدائن', Fmt.money(tc)],
-        ['الفرق', Fmt.money(td - tc)],
+        [L10n.tr('rep_s_accounts_count'), '${rows.length}'],
+        [L10n.tr('rep_s_total_debits'), Fmt.money(td)],
+        [L10n.tr('rep_s_total_credits'), Fmt.money(tc)],
+        [L10n.tr('rep_s_diff'), Fmt.money(td - tc)],
       ],
-      headers: ['الرمز', 'الحساب', 'مدين', 'دائن'],
+      headers: [L10n.tr('rep_h_code'), L10n.tr('rep_h_account'), L10n.tr('rep_h_debit'), L10n.tr('rep_h_credit')],
       rows: [
         for (final r in rows)
           [r.account.code, r.account.name, r.debit > 0 ? Fmt.money(r.debit) : '', r.credit > 0 ? Fmt.money(r.credit) : ''],
@@ -241,15 +244,15 @@ class Reports {
       rows.add([m['aname'] as String, Fmt.money(inn), Fmt.money(out), Fmt.money(inn - out)]);
     }
     return ReportData(
-      title: 'قائمة التدفقات النقدية',
+      title: L10n.tr('rep_t_cashflow'),
       period: period,
       summary: [
-        ['النقدية أول الفترة', Fmt.money(startBal)],
-        ['إجمالي الوارد', Fmt.money(totalIn)],
-        ['إجمالي الصادر', Fmt.money(totalOut)],
-        ['النقدية آخر الفترة', Fmt.money(endBal)],
+        [L10n.tr('rep_s_cash_start'), Fmt.money(startBal)],
+        [L10n.tr('rep_s_total_in'), Fmt.money(totalIn)],
+        [L10n.tr('rep_s_total_out'), Fmt.money(totalOut)],
+        [L10n.tr('rep_s_cash_end'), Fmt.money(endBal)],
       ],
-      headers: ['البند المقابل', 'وارد', 'صادر', 'الصافي'],
+      headers: [L10n.tr('rep_h_counter'), L10n.tr('rep_h_in'), L10n.tr('rep_h_out'), L10n.tr('rep_h_net')],
       rows: rows,
       highlightTotalRow: false,
     );
@@ -277,15 +280,21 @@ class Reports {
     final cogs = rows.fold<int>(0, (a, r) => a + r.cogs);
     final count = rows.fold<int>(0, (a, r) => a + r.count);
     return ReportData(
-      title: monthly ? 'تقرير المبيعات الشهرية' : 'تقرير المبيعات اليومية',
+      title: L10n.tr(monthly ? 'rep_t_sales_monthly' : 'rep_t_sales_daily'),
       period: period,
       summary: [
-        ['عدد الفواتير', '$count'],
-        ['إجمالي المبيعات', Fmt.money(sales)],
-        ['تكلفة البضاعة', Fmt.money(cogs)],
-        ['مجمل الربح', Fmt.money(sales - cogs)],
+        [L10n.tr('rep_s_invoices_count'), '$count'],
+        [L10n.tr('rep_s_total_sales'), Fmt.money(sales)],
+        [L10n.tr('rep_s_cogs'), Fmt.money(cogs)],
+        [L10n.tr('rep_s_gross_profit'), Fmt.money(sales - cogs)],
       ],
-      headers: [monthly ? 'الشهر' : 'التاريخ', 'الفواتير', 'المبيعات', 'التكلفة', 'الربح'],
+      headers: [
+        L10n.tr(monthly ? 'rep_h_month' : 'rep_h_date'),
+        L10n.tr('rep_h_invoices'),
+        L10n.tr('rep_h_sales'),
+        L10n.tr('rep_h_cost'),
+        L10n.tr('rep_h_profit'),
+      ],
       rows: [for (final r in rows) [r.key, '${r.count}', Fmt.money(r.sales), Fmt.money(r.cogs), Fmt.money(r.profit)]],
       legend: ['المبيعات', 'الربح'],
       chart: [
@@ -301,15 +310,23 @@ class Reports {
     final total = active.fold<int>(0, (a, p) => a + p.total);
     final paid = active.fold<int>(0, (a, p) => a + p.paidTotal);
     return ReportData(
-      title: 'تقرير المشتريات',
+      title: L10n.tr('rep_t_purchases'),
       period: period,
       summary: [
-        ['عدد فواتير الشراء', '${active.length}'],
-        ['إجمالي المشتريات', Fmt.money(total)],
-        ['المسدد', Fmt.money(paid)],
-        ['المتبقي للموردين', Fmt.money(total - paid)],
+        [L10n.tr('rep_s_purchase_invoices'), '${active.length}'],
+        [L10n.tr('rep_s_total_purchases'), Fmt.money(total)],
+        [L10n.tr('rep_s_settled'), Fmt.money(paid)],
+        [L10n.tr('rep_s_remaining_suppliers'), Fmt.money(total - paid)],
       ],
-      headers: ['الرقم', 'التاريخ', 'المورد', 'الإجمالي', 'المسدد', 'المتبقي', 'الحالة'],
+      headers: [
+        L10n.tr('rep_h_number'),
+        L10n.tr('rep_h_date'),
+        L10n.tr('rep_h_supplier'),
+        L10n.tr('rep_h_total'),
+        L10n.tr('rep_h_paid'),
+        L10n.tr('rep_h_remaining'),
+        L10n.tr('rep_h_status'),
+      ],
       rows: [
         for (final p in active)
           [
@@ -349,14 +366,19 @@ class Reports {
     }
     final keys = byKey.keys.toList()..sort();
     return ReportData(
-      title: 'تقرير المصروفات والإيرادات',
+      title: L10n.tr('rep_t_cash'),
       period: period,
       summary: [
-        ['إجمالي الإيرادات', Fmt.money(income)],
-        ['إجمالي المصروفات', Fmt.money(expense)],
-        ['الفرق', Fmt.money(income - expense)],
+        [L10n.tr('rep_s_total_income'), Fmt.money(income)],
+        [L10n.tr('rep_s_total_expenses'), Fmt.money(expense)],
+        [L10n.tr('rep_s_diff'), Fmt.money(income - expense)],
       ],
-      headers: ['النوع', 'التصنيف', 'العدد', 'المجموع'],
+      headers: [
+        L10n.tr('rep_h_type'),
+        L10n.tr('rep_h_category'),
+        L10n.tr('rep_h_count'),
+        L10n.tr('rep_h_sum'),
+      ],
       rows: [for (final c in cats) [c.type == 'income' ? 'إيراد' : 'مصروف', c.category, '${c.count}', Fmt.money(c.total)]],
       legend: ['الإيرادات', 'المصروفات'],
       chart: [
@@ -373,14 +395,19 @@ class Reports {
         [x.date, x.type == 'capital' ? 'رأس مال مضاف' : 'مسحوبات المالك', Fmt.money(x.amount), x.description ?? ''],
     ];
     return ReportData(
-      title: 'تقرير رأس المال',
+      title: L10n.tr('rep_t_capital'),
       period: period,
       summary: [
-        ['رأس المال المضاف', Fmt.money(s.capital)],
-        ['مسحوبات المالك', Fmt.money(s.withdrawals)],
-        ['صافي حركة رأس المال', Fmt.money(s.capital - s.withdrawals)],
+        [L10n.tr('rep_s_capital_added'), Fmt.money(s.capital)],
+        [L10n.tr('rep_s_withdrawals'), Fmt.money(s.withdrawals)],
+        [L10n.tr('rep_s_net_capital'), Fmt.money(s.capital - s.withdrawals)],
       ],
-      headers: ['التاريخ', 'النوع', 'المبلغ', 'الوصف'],
+      headers: [
+        L10n.tr('rep_h_date'),
+        L10n.tr('rep_h_type'),
+        L10n.tr('rep_h_amount'),
+        L10n.tr('rep_h_desc'),
+      ],
       rows: rows,
     );
   }
@@ -395,15 +422,23 @@ class Reports {
     }
     final top = [...list]..sort((a, b) => (b.qty * b.cost).compareTo(a.qty * a.cost));
     return ReportData(
-      title: 'تقرير المخزون',
+      title: L10n.tr('rep_t_inventory'),
       period: period,
       summary: [
-        ['عدد المنتجات', '${list.length}'],
-        ['قيمة المخزون (متوسط التكلفة)', Fmt.money(cost)],
-        ['القيمة البيعية المتوقعة', Fmt.money(sale)],
-        ['منتجات منخفضة المخزون', '${list.where((p) => p.low).length}'],
+        [L10n.tr('rep_s_products_count'), '${list.length}'],
+        [L10n.tr('rep_s_inv_value'), Fmt.money(cost)],
+        [L10n.tr('rep_s_inv_sale_value'), Fmt.money(sale)],
+        [L10n.tr('rep_s_low_stock'), '${list.where((p) => p.low).length}'],
       ],
-      headers: ['المنتج', 'الرمز', 'الوحدة', 'الكمية', 'متوسط التكلفة', 'سعر البيع', 'القيمة'],
+      headers: [
+        L10n.tr('rep_h_product'),
+        L10n.tr('rep_h_code'),
+        L10n.tr('rep_h_unit'),
+        L10n.tr('rep_h_qty'),
+        L10n.tr('rep_h_avg_cost'),
+        L10n.tr('rep_h_price'),
+        L10n.tr('rep_h_value'),
+      ],
       rows: [
         for (final p in list)
           [p.name, p.code ?? '-', p.unit, Fmt.qty(p.qty), Fmt.money(p.cost), Fmt.money(p.price), Fmt.money((p.qty * p.cost).round())],
@@ -422,14 +457,19 @@ class Reports {
     final recv = list.fold<int>(0, (a, c) => a + c.recv);
     final pay = list.fold<int>(0, (a, c) => a + c.pay);
     return ReportData(
-      title: 'تقرير ديون العملاء',
+      title: L10n.tr('rep_t_debts'),
       period: period,
       summary: [
-        ['الديون المستحقة لي', Fmt.money(recv)],
-        ['الأرصدة الدائنة للعملاء', Fmt.money(pay)],
-        ['الصافي', Fmt.money(recv - pay)],
+        [L10n.tr('rep_s_due_to_me'), Fmt.money(recv)],
+        [L10n.tr('rep_s_customer_credit'), Fmt.money(pay)],
+        [L10n.tr('rep_s_net'), Fmt.money(recv - pay)],
       ],
-      headers: ['الاسم', 'الهاتف', 'مستحق لي', 'رصيد دائن'],
+      headers: [
+        L10n.tr('rep_h_name'),
+        L10n.tr('rep_h_phone'),
+        L10n.tr('rep_h_due_to_me'),
+        L10n.tr('rep_h_credit_bal'),
+      ],
       rows: [for (final c in list) [c.customer.name, c.customer.phone ?? '-', Fmt.money(c.recv), Fmt.money(c.pay)]],
     );
   }
@@ -440,14 +480,19 @@ class Reports {
     final pay = list.fold<int>(0, (a, c) => a + c.pay);
     final recv = list.fold<int>(0, (a, c) => a + c.recv);
     return ReportData(
-      title: 'تقرير ديون الموردين',
+      title: L10n.tr('rep_t_sdebts'),
       period: period,
       summary: [
-        ['ديون مستحقة للموردين', Fmt.money(pay)],
-        ['مستحقات من الموردين', Fmt.money(recv)],
-        ['الصافي', Fmt.money(pay - recv)],
+        [L10n.tr('rep_s_due_suppliers'), Fmt.money(pay)],
+        [L10n.tr('rep_s_due_from_suppliers'), Fmt.money(recv)],
+        [L10n.tr('rep_s_net'), Fmt.money(pay - recv)],
       ],
-      headers: ['الاسم', 'الهاتف', 'مستحق له', 'مستحق منه'],
+      headers: [
+        L10n.tr('rep_h_name'),
+        L10n.tr('rep_h_phone'),
+        L10n.tr('rep_h_due_to_them'),
+        L10n.tr('rep_h_due_from_them'),
+      ],
       rows: [for (final c in list) [c.supplier.name, c.supplier.phone ?? '-', Fmt.money(c.pay), Fmt.money(c.recv)]],
     );
   }

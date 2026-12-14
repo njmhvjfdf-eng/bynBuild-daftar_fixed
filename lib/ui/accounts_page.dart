@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'widgets.dart';
@@ -26,11 +27,11 @@ class _TxnSheetState extends State<_TxnSheet> {
   bool _saving = false;
 
   bool get _fixedCategory => widget.type == 'capital' || widget.type == 'withdrawal';
-  String get _label => switch (widget.type) {
-        'income' => 'إيراد',
-        'capital' => 'رأس مال',
-        'withdrawal' => 'مسحوبات المالك',
-        _ => 'مصروف',
+  String get _labelKey => switch (widget.type) {
+        'income' => 'txn_income',
+        'capital' => 'txn_capital',
+        'withdrawal' => 'txn_withdrawal',
+        _ => 'txn_expense',
       };
 
   @override
@@ -64,7 +65,7 @@ class _TxnSheetState extends State<_TxnSheet> {
   }
 
   Future<void> _addCategory() async {
-    final name = await promptText(context, 'تصنيف جديد', 'اسم التصنيف');
+    final name = await promptText(context, L10n.tr('txn_new_category'), L10n.tr('txn_category_name'));
     if (name == null || name.isEmpty || !mounted) return;
     final ok = await guard(context, () => Repo.instance.addCategory(name, widget.type));
     if (ok) {
@@ -101,7 +102,7 @@ class _TxnSheetState extends State<_TxnSheet> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${widget.existing == null ? 'إضافة' : 'تعديل'} $_label',
+              '${L10n.tr(widget.existing == null ? 'txn_add' : 'txn_edit')} ${L10n.tr(_labelKey)}',
               style: Theme.of(context).textTheme.titleLarge,
               textAlign: TextAlign.center,
             ),
@@ -110,35 +111,33 @@ class _TxnSheetState extends State<_TxnSheet> {
               Padding(
                 padding: const EdgeInsets.only(bottom: 4),
                 child: Text(
-                  widget.type == 'capital'
-                      ? 'يزيد النقدية وحقوق الملكية، ولا يُحتسب ربحاً ولا إيراداً.'
-                      : 'ينقص النقدية وحقوق الملكية، ولا يُحتسب مصروفاً.',
+                  L10n.tr(widget.type == 'capital' ? 'txn_capital_hint' : 'txn_withdrawal_hint'),
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
               )
             else
-            Row(
-              children: [
-                Expanded(
-                  child: DropdownButtonFormField<String>(
-                    value: _category,
-                    decoration: const InputDecoration(labelText: 'التصنيف'),
-                    items: [for (final c in _cats) DropdownMenuItem(value: c, child: Text(c))],
-                    onChanged: (v) => setState(() => _category = v),
-                    validator: (v) => v == null ? 'اختر التصنيف' : null,
+              Row(
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<String>(
+                      value: _category,
+                      decoration: InputDecoration(labelText: L10n.tr('txn_category')),
+                      items: [for (final c in _cats) DropdownMenuItem(value: c, child: Text(L10n.trv(c)))],
+                      onChanged: (v) => setState(() => _category = v),
+                      validator: (v) => v == null ? L10n.tr('txn_category_required') : null,
+                    ),
                   ),
-                ),
-                IconButton(onPressed: _addCategory, icon: const Icon(Icons.add_circle_outline), tooltip: 'تصنيف جديد'),
-              ],
-            ),
+                  IconButton(onPressed: _addCategory, icon: const Icon(Icons.add_circle_outline), tooltip: L10n.tr('txn_new_category')),
+                ],
+              ),
             const SizedBox(height: 12),
-            MoneyField(controller: _amount, label: 'المبلغ'),
+            MoneyField(controller: _amount, label: L10n.tr('amount')),
             const SizedBox(height: 12),
             DateField(value: _date, onChanged: (d) => setState(() => _date = d)),
             const SizedBox(height: 12),
-            TextFormField(controller: _desc, decoration: const InputDecoration(labelText: 'الوصف (اختياري)')),
+            TextFormField(controller: _desc, decoration: InputDecoration(labelText: L10n.tr('description_optional'))),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _saving ? null : _save, child: const Text('حفظ')),
+            FilledButton(onPressed: _saving ? null : _save, child: Text(L10n.tr('save'))),
           ],
         ),
       ),
@@ -187,7 +186,7 @@ class _AccountsPageState extends State<AccountsPage> {
   }
 
   Future<void> _delete(Txn t) async {
-    final ok = await confirmDialog(context, 'حذف العملية', 'هل تريد حذف هذه العملية (${Fmt.money(t.amount)})؟');
+    final ok = await confirmDialog(context, L10n.tr('acc_delete_txn'), L10n.tr('acc_delete_txn_msg').replaceAll('{amount}', Fmt.money(t.amount)));
     if (!ok || !mounted) return;
     await guard(context, () => Repo.instance.deleteTxn(t.id!));
   }
@@ -196,7 +195,7 @@ class _AccountsPageState extends State<AccountsPage> {
   Widget build(BuildContext context) {
     final r = _range;
     return Scaffold(
-      appBar: AppBar(title: const Text('الحسابات')),
+      appBar: appBar(context, 'acc_title'),
       body: Column(
         children: [
           Padding(
@@ -208,64 +207,58 @@ class _AccountsPageState extends State<AccountsPage> {
                 FilledButton.icon(
                   onPressed: () => showTxnSheet(context, type: 'income'),
                   icon: const Icon(Icons.add),
-                  label: const Text('إضافة إيراد'),
+                  label: Text(L10n.tr('acc_add_income')),
                   style: FilledButton.styleFrom(backgroundColor: kGreen),
                 ),
                 FilledButton.icon(
                   onPressed: () => showTxnSheet(context, type: 'expense'),
                   icon: const Icon(Icons.remove),
-                  label: const Text('إضافة مصروف'),
+                  label: Text(L10n.tr('acc_add_expense')),
                   style: FilledButton.styleFrom(backgroundColor: kRed),
                 ),
                 FilledButton.icon(
                   onPressed: () => showTxnSheet(context, type: 'capital'),
                   icon: const Icon(Icons.account_balance),
-                  label: const Text('رأس مال'),
+                  label: Text(L10n.tr('acc_capital')),
                   style: FilledButton.styleFrom(backgroundColor: kNavy),
                 ),
                 FilledButton.icon(
                   onPressed: () => showTxnSheet(context, type: 'withdrawal'),
                   icon: const Icon(Icons.output),
-                  label: const Text('مسحوبات المالك'),
+                  label: Text(L10n.tr('acc_withdrawals')),
                   style: FilledButton.styleFrom(backgroundColor: kOrange),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'بحث في الوصف أو التصنيف', isDense: true),
-              onChanged: (v) => setState(() => _q = v),
-            ),
-          ),
+          SearchField(hintKey: 'acc_search_hint', onChanged: (v) => setState(() => _q = v)),
           SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             child: Row(
               children: [
-                for (final e in const {'all': 'الكل', 'income': 'إيرادات', 'expense': 'مصروفات', 'capital': 'رأس المال', 'withdrawal': 'مسحوبات'}.entries)
+                for (final e in const {'all': 'all', 'income': 'acc_filter_income', 'expense': 'acc_filter_expense', 'capital': 'acc_filter_capital', 'withdrawal': 'acc_filter_withdrawal'}.entries)
                   Padding(
                     padding: const EdgeInsetsDirectional.only(end: 6),
-                    child: ChoiceChip(label: Text(e.value), selected: _type == e.key, onSelected: (_) => setState(() => _type = e.key)),
+                    child: ChoiceChip(label: Text(L10n.tr(e.value)), selected: _type == e.key, onSelected: (_) => setState(() => _type = e.key)),
                   ),
                 ActionChip(
                   avatar: const Icon(Icons.date_range, size: 18),
-                  label: Text(r == null ? 'كل التواريخ' : '${Fmt.date(r.start)} ← ${Fmt.date(r.end)}'),
+                  label: Text(r == null ? L10n.tr('date_range_all') : '${Fmt.date(r.start)} ← ${Fmt.date(r.end)}'),
                   onPressed: _pickRange,
                 ),
                 if (r != null)
-                  IconButton(onPressed: () => setState(() => _range = null), icon: const Icon(Icons.close), tooltip: 'إزالة الفترة'),
+                  IconButton(onPressed: () => setState(() => _range = null), icon: const Icon(Icons.close), tooltip: L10n.tr('remove_period')),
                 const SizedBox(width: 6),
                 Loader<List<String>>(
                   load: () => Repo.instance.allCategoryNames(),
                   builder: (c, cats) => DropdownButton<String?>(
                     value: cats.contains(_category) ? _category : null,
-                    hint: const Text('كل التصنيفات'),
+                    hint: Text(L10n.tr('acc_all_categories')),
                     underline: const SizedBox.shrink(),
                     items: [
-                      const DropdownMenuItem<String?>(value: null, child: Text('كل التصنيفات')),
-                      for (final c in cats) DropdownMenuItem<String?>(value: c, child: Text(c)),
+                      DropdownMenuItem<String?>(value: null, child: Text(L10n.tr('acc_all_categories'))),
+                      for (final c in cats) DropdownMenuItem<String?>(value: c, child: Text(L10n.trv(c))),
                     ],
                     onChanged: (v) => setState(() => _category = v),
                   ),
@@ -297,35 +290,29 @@ class _AccountsPageState extends State<AccountsPage> {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
                   children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _sum('الإيرادات', inc, kGreen),
-                            _sum('المصروفات', exp, kRed),
-                            _sum('الرصيد', inc - exp, inc - exp >= 0 ? kNavy : kRed),
-                          ],
-                        ),
+                    AppCard(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _sum(L10n.tr('acc_income'), inc, kGreen),
+                          _sum(L10n.tr('acc_expenses'), exp, kRed),
+                          _sum(L10n.tr('acc_balance'), inc - exp, inc - exp >= 0 ? kNavy : kRed),
+                        ],
                       ),
                     ),
                     if (cap > 0 || wd > 0)
-                      Card(
-                        child: Padding(
-                          padding: const EdgeInsets.all(12),
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceAround,
-                            children: [
-                              _sum('رأس المال', cap, kNavy),
-                              _sum('المسحوبات', wd, kOrange),
-                              _sum('صافي الحركة', cap - wd, kNavy),
-                            ],
-                          ),
+                      AppCard(
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceAround,
+                          children: [
+                            _sum(L10n.tr('acc_capital'), cap, kNavy),
+                            _sum(L10n.tr('acc_withdrawals'), wd, kOrange),
+                            _sum(L10n.tr('acc_net_movement'), cap - wd, kNavy),
+                          ],
                         ),
                       ),
                     if (data.list.isEmpty)
-                      const SizedBox(height: 260, child: EmptyState(icon: Icons.account_balance_wallet_outlined, text: 'لا توجد عمليات مطابقة.\nأضف إيراداً أو مصروفاً من الأزرار أعلاه.'))
+                      SizedBox(height: 260, child: EmptyState(icon: Icons.account_balance_wallet_outlined, text: L10n.tr('acc_empty')))
                     else
                       for (final t in data.list) _tile(t),
                   ],
@@ -354,21 +341,30 @@ class _AccountsPageState extends State<AccountsPage> {
       'withdrawal' => kOrange,
       _ => kRed,
     };
-    return Card(
-      child: ListTile(
+    final title = switch (t.type) {
+      'capital' => L10n.tr('txn_capital'),
+      'withdrawal' => L10n.tr('txn_withdrawal'),
+      _ => L10n.trv(t.category),
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: EdgeInsets.zero,
         onTap: () => showTxnSheet(context, type: t.type, existing: t),
-        leading: CircleAvatar(
-          backgroundColor: color.withOpacity(0.14),
-          child: Icon(income ? Icons.arrow_downward : Icons.arrow_upward, color: color),
-        ),
-        title: Text(t.type == 'capital' ? 'رأس مال' : (t.type == 'withdrawal' ? 'مسحوبات المالك' : t.category)),
-        subtitle: Text([t.date, if ((t.description ?? '').isNotEmpty) t.description!].join(' • ')),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('${income ? '+' : '-'}${Fmt.money(t.amount)}', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
-            IconButton(onPressed: () => _delete(t), icon: const Icon(Icons.delete_outline), tooltip: 'حذف'),
-          ],
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: color.withOpacity(0.14),
+            child: Icon(income ? Icons.arrow_downward : Icons.arrow_upward, color: color),
+          ),
+          title: Text(title),
+          subtitle: Text([t.date, if ((t.description ?? '').isNotEmpty) t.description!].join(' • ')),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text('${income ? '+' : '-'}${Fmt.money(t.amount)}', style: TextStyle(color: color, fontWeight: FontWeight.bold)),
+              IconButton(onPressed: () => _delete(t), icon: const Icon(Icons.delete_outline), tooltip: L10n.tr('delete_')),
+            ],
+          ),
         ),
       ),
     );

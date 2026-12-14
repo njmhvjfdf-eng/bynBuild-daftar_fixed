@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'invoice_form_page.dart';
@@ -17,7 +18,7 @@ class InvoiceDetailPage extends StatelessWidget {
       load: () => Repo.instance.invoiceDetail(invoiceId),
       builder: (context, d) {
         if (d == null) {
-          return Scaffold(appBar: AppBar(), body: const EmptyState(icon: Icons.receipt_long_outlined, text: 'الفاتورة غير موجودة'));
+          return Scaffold(appBar: appBar(context, 'sales_title'), body: EmptyState(icon: Icons.receipt_long_outlined, text: L10n.tr('sales_empty_filtered')));
         }
         return _View(detail: d);
       },
@@ -32,7 +33,7 @@ class _View extends StatelessWidget {
   Invoice get inv => detail.invoice;
 
   Future<void> _pay(BuildContext context) async {
-    final r = await showPaymentDialog(context, title: 'تسجيل دفعة على الفاتورة', max: inv.remaining);
+    final r = await showPaymentDialog(context, title: L10n.tr('detail_payment_title'), max: inv.remaining);
     if (r == null || !context.mounted) return;
     await guard(context, () => Repo.instance.addInvoicePayment(invoiceId: inv.id, amount: r.amount, date: Fmt.date(r.date), note: r.note));
   }
@@ -53,29 +54,29 @@ class _View extends StatelessWidget {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setS) => AlertDialog(
-          title: const Text('تعديل بيانات الفاتورة'),
+          title: Text(L10n.tr('detail_edit_invoice')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text('سُجلت دفعات لاحقة على هذه الفاتورة، لذلك يمكن تعديل التاريخ وطريقة الدفع والملاحظة فقط.'),
+                Text(L10n.tr('detail_edit_limited')),
                 const SizedBox(height: 12),
                 DateField(value: date, onChanged: (d) => setS(() => date = d)),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
                   value: kPaymentMethods.contains(method) ? method : kPaymentMethods.first,
-                  decoration: const InputDecoration(labelText: 'طريقة الدفع'),
-                  items: [for (final m in kPaymentMethods) DropdownMenuItem(value: m, child: Text(m))],
+                  decoration: InputDecoration(labelText: L10n.tr('payment_method')),
+                  items: paymentMethodItems(),
                   onChanged: (v) => setS(() => method = v ?? method),
                 ),
                 const SizedBox(height: 12),
-                TextField(controller: note, decoration: const InputDecoration(labelText: 'ملاحظة')),
+                TextField(controller: note, decoration: InputDecoration(labelText: L10n.tr('note'))),
               ],
             ),
           ),
           actions: [
-            TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-            FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('حفظ')),
+            TextButton(onPressed: () => Navigator.pop(c, false), child: Text(L10n.tr('cancel'))),
+            FilledButton(onPressed: () => Navigator.pop(c, true), child: Text(L10n.tr('save'))),
           ],
         ),
       ),
@@ -89,11 +90,9 @@ class _View extends StatelessWidget {
     final nav = Navigator.of(context);
     final ok = await confirmDialog(
       context,
-      'إلغاء الفاتورة',
-      'ستبقى الفاتورة في السجل بحالة «ملغاة» ولا يمكن تعديلها، وتُعاد الكميات إلى المخزون، '
-      'ويُرد المبلغ المحصَّل (${Fmt.money(inv.paidTotal)}) نقداً ويُشطب المتبقي على العميل. '
-      'سيُرحَّل قيد عكسي كامل في دفتر اليومية. هل تريد المتابعة؟',
-      confirmText: 'إلغاء الفاتورة',
+      L10n.tr('detail_cancel_invoice'),
+      L10n.tr('detail_cancel_msg').replaceAll('{paid}', Fmt.money(inv.paidTotal)),
+      confirmTextKey: 'detail_cancel_invoice',
     );
     if (!ok || !context.mounted) return;
     final done = await guard(context, () => Repo.instance.cancelInvoice(inv.id, date: Fmt.date(DateTime.now())));
@@ -118,40 +117,40 @@ class _View extends StatelessWidget {
           ),
         );
     return Scaffold(
-      appBar: AppBar(
-        title: Text('فاتورة #${inv.number}'),
+      appBar: appBar(
+        context,
+        'sales_invoice',
         actions: [
           if (!inv.cancelled) ...[
-            IconButton(onPressed: () => _edit(context), icon: const Icon(Icons.edit_outlined), tooltip: 'تعديل'),
-            IconButton(onPressed: () => _return(context), icon: const Icon(Icons.assignment_return_outlined), tooltip: 'مرتجع مبيعات'),
-            IconButton(onPressed: () => _cancel(context), icon: const Icon(Icons.cancel_outlined), tooltip: 'إلغاء الفاتورة'),
+            IconButton(onPressed: () => _edit(context), icon: const Icon(Icons.edit_outlined), tooltip: L10n.tr('edit')),
+            IconButton(onPressed: () => _return(context), icon: const Icon(Icons.assignment_return_outlined), tooltip: L10n.tr('detail_sales_return')),
+            IconButton(onPressed: () => _cancel(context), icon: const Icon(Icons.cancel_outlined), tooltip: L10n.tr('detail_cancel_invoice')),
           ],
         ],
       ),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text(inv.date, style: Theme.of(context).textTheme.titleMedium),
-                      Chip(label: Text(inv.statusLabel, style: TextStyle(color: color)), side: BorderSide(color: color)),
-                    ],
-                  ),
-                  row('العميل', (inv.customerName ?? '').isEmpty ? 'بدون عميل' : inv.customerName!),
-                  row('طريقة الدفع', inv.method),
-                  if ((inv.note ?? '').isNotEmpty) row('ملاحظة', inv.note!),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('${L10n.tr('sales_invoice')} #${inv.number}', style: Theme.of(context).textTheme.titleMedium),
+                    Chip(label: Text(L10n.invoiceStatusLabel(cancelled: inv.cancelled, payStatus: inv.payStatus), style: TextStyle(color: color)), side: BorderSide(color: color)),
+                  ],
+                ),
+                row(L10n.tr('date'), inv.date),
+                row(L10n.tr('form_customer'), (inv.customerName ?? '').isEmpty ? L10n.tr('detail_no_customer') : inv.customerName!),
+                row(L10n.tr('payment_method'), L10n.trv(inv.method)),
+                if ((inv.note ?? '').isNotEmpty) row(L10n.tr('note'), inv.note!),
+              ],
             ),
           ),
-          const SectionTitle('الأصناف'),
-          Card(
+          TSectionTitle('form_items'),
+          AppCard(
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
                 for (final it in detail.items)
@@ -165,24 +164,21 @@ class _View extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 8),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  row('المجموع', Fmt.money(inv.subtotal)),
-                  row('الخصم', Fmt.money(inv.discount)),
-                  const Divider(),
-                  row('الإجمالي', Fmt.money(inv.total), bold: true),
-                  row('المدفوع', Fmt.money(inv.paidTotal), c: kGreen),
-                  row('المتبقي', Fmt.money(inv.remaining < 0 ? 0 : inv.remaining), bold: true, c: inv.remaining > 0 ? kRed : kGreen),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              children: [
+                row(L10n.tr('subtotal'), Fmt.money(inv.subtotal)),
+                row(L10n.tr('discount'), Fmt.money(inv.discount)),
+                const Divider(),
+                row(L10n.tr('total'), Fmt.money(inv.total), bold: true),
+                row(L10n.tr('paid'), Fmt.money(inv.paidTotal), c: kGreen),
+                row(L10n.tr('remaining'), Fmt.money(inv.remaining < 0 ? 0 : inv.remaining), bold: true, c: inv.remaining > 0 ? kRed : kGreen),
+              ],
             ),
           ),
           if (inv.remaining > 0 && detail.debtId != null && !inv.cancelled) ...[
             const SizedBox(height: 12),
-            FilledButton.icon(onPressed: () => _pay(context), icon: const Icon(Icons.payments_outlined), label: const Text('تسجيل دفعة')),
+            FilledButton.icon(onPressed: () => _pay(context), icon: const Icon(Icons.payments_outlined), label: Text(L10n.tr('detail_register_payment'))),
           ],
         ],
       ),

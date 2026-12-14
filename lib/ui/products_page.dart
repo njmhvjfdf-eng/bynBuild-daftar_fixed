@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'widgets.dart';
@@ -15,7 +16,7 @@ class _ProductsPageState extends State<ProductsPage> {
   bool _lowOnly = false;
 
   Future<void> _delete(Product p) async {
-    final ok = await confirmDialog(context, 'حذف المنتج', 'هل تريد حذف "${p.name}"؟\nستبقى الفواتير السابقة محفوظة كما هي.');
+    final ok = await confirmDialog(context, L10n.tr('prod_delete_title'), L10n.tr('prod_delete_msg').replaceAll('{name}', p.name));
     if (!ok || !mounted) return;
     await guard(context, () => Repo.instance.deleteProduct(p.id!));
   }
@@ -23,21 +24,15 @@ class _ProductsPageState extends State<ProductsPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('المنتجات والمخزون')),
+      appBar: appBar(context, 'prod_title'),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showSheet<void>(context, (c) => const _ProductSheet()),
         icon: const Icon(Icons.add),
-        label: const Text('منتج جديد'),
+        label: Text(L10n.tr('prod_new')),
       ),
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
-            child: TextField(
-              decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'بحث بالاسم أو الرمز', isDense: true),
-              onChanged: (v) => setState(() => _q = v),
-            ),
-          ),
+          SearchField(hintKey: 'prod_search_hint', onChanged: (v) => setState(() => _q = v)),
           Expanded(
             child: Loader<List<Product>>(
               depKey: _q,
@@ -52,28 +47,26 @@ class _ProductsPageState extends State<ProductsPage> {
                 return ListView(
                   padding: const EdgeInsets.fromLTRB(12, 4, 12, 90),
                   children: [
-                    Card(
-                      child: Padding(
-                        padding: const EdgeInsets.all(12),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceAround,
-                          children: [
-                            _info('عدد المنتجات', '${all.length}', kNavy),
-                            _info('قيمة المخزون', Fmt.money(stock), kGreen),
-                            InkWell(
-                              onTap: () => setState(() => _lowOnly = !_lowOnly),
-                              child: _info(_lowOnly ? 'عرض الكل' : 'منخفضة المخزون', '$lowCount', lowCount > 0 ? kOrange : kNavy),
-                            ),
-                          ],
-                        ),
+                    AppCard(
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceAround,
+                        children: [
+                          _info(L10n.tr('prod_count'), '${all.length}', kNavy),
+                          _info(L10n.tr('prod_stock_value'), Fmt.money(stock), kGreen),
+                          InkWell(
+                            onTap: () => setState(() => _lowOnly = !_lowOnly),
+                            child: _info(_lowOnly ? L10n.tr('prod_show_all') : L10n.tr('prod_low_filter'), '$lowCount', lowCount > 0 ? kOrange : kNavy),
+                          ),
+                        ],
                       ),
                     ),
+                    const SizedBox(height: 8),
                     if (list.isEmpty)
                       SizedBox(
                         height: 260,
                         child: EmptyState(
                           icon: Icons.inventory_2_outlined,
-                          text: all.isEmpty ? 'لا توجد منتجات بعد.\nأضف أول منتج بالزر أدناه.' : 'لا توجد منتجات مطابقة.',
+                          text: all.isEmpty ? L10n.tr('prod_empty') : L10n.tr('prod_empty_filtered'),
                         ),
                       )
                     else
@@ -98,29 +91,33 @@ class _ProductsPageState extends State<ProductsPage> {
 
   Widget _tile(Product p) {
     final low = p.low;
-    return Card(
-      child: ListTile(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: AppCard(
+        padding: EdgeInsets.zero,
         onTap: () => showSheet<void>(context, (c) => _ProductSheet(existing: p)),
-        leading: CircleAvatar(
-          backgroundColor: (low ? kOrange : kNavy).withOpacity(0.14),
-          child: Icon(low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined, color: low ? kOrange : kNavy),
-        ),
-        title: Text(p.name),
-        subtitle: Text(
-          '${(p.code ?? '').isEmpty ? '' : 'الرمز: ${p.code} • '}${p.unit} • شراء: ${Fmt.money(p.cost)} • بيع: ${Fmt.money(p.price)}',
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(Fmt.qty(p.qty), style: TextStyle(fontWeight: FontWeight.bold, color: low ? kOrange : null)),
-                Text(low ? (p.qty <= 0 ? 'نفد' : 'منخفض') : 'متوفر', style: Theme.of(context).textTheme.labelSmall),
-              ],
-            ),
-            IconButton(onPressed: () => _delete(p), icon: const Icon(Icons.delete_outline), tooltip: 'حذف'),
-          ],
+        child: ListTile(
+          leading: CircleAvatar(
+            backgroundColor: (low ? kOrange : kRoyal).withOpacity(0.14),
+            child: Icon(low ? Icons.warning_amber_rounded : Icons.inventory_2_outlined, color: low ? kOrange : kRoyal),
+          ),
+          title: Text(p.name),
+          subtitle: Text(
+            '${(p.code ?? '').isEmpty ? '' : '${L10n.tr('prod_code')}: ${p.code} • '}${L10n.trv(p.unit)} • ${L10n.tr('prod_buy')}: ${Fmt.money(p.cost)} • ${L10n.tr('prod_sell')}: ${Fmt.money(p.price)}',
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(Fmt.qty(p.qty), style: TextStyle(fontWeight: FontWeight.bold, color: low ? kOrange : null)),
+                  Text(low ? (p.qty <= 0 ? L10n.tr('prod_out') : L10n.tr('prod_low')) : L10n.tr('prod_available'), style: Theme.of(context).textTheme.labelSmall),
+                ],
+              ),
+              IconButton(onPressed: () => _delete(p), icon: const Icon(Icons.delete_outline), tooltip: L10n.tr('delete_')),
+            ],
+          ),
         ),
       ),
     );
@@ -215,28 +212,28 @@ class _ProductSheetState extends State<_ProductSheet> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(existing == null ? 'منتج جديد' : 'تعديل المنتج', style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
+            Text(L10n.tr(existing == null ? 'prod_new_title' : 'prod_edit_title'), style: Theme.of(context).textTheme.titleLarge, textAlign: TextAlign.center),
             const SizedBox(height: 16),
             TextFormField(
               controller: _name,
-              decoration: const InputDecoration(labelText: 'اسم المنتج'),
-              validator: (v) => (v ?? '').trim().isEmpty ? 'هذا الحقل مطلوب' : null,
+              decoration: InputDecoration(labelText: L10n.tr('name')),
+              validator: (v) => (v ?? '').trim().isEmpty ? L10n.tr('required_field') : null,
             ),
             const SizedBox(height: 12),
             Row(
               children: [
-                Expanded(child: TextFormField(controller: _code, decoration: const InputDecoration(labelText: 'رمز المنتج (اختياري)'))),
+                Expanded(child: TextFormField(controller: _code, decoration: InputDecoration(labelText: L10n.tr('prod_code_optional')))),
                 const SizedBox(width: 8),
-                Expanded(child: TextFormField(controller: _unit, decoration: const InputDecoration(labelText: 'وحدة القياس'))),
+                Expanded(child: TextFormField(controller: _unit, decoration: InputDecoration(labelText: L10n.tr('prod_unit')))),
               ],
             ),
             const SizedBox(height: 12),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(child: MoneyField(controller: _cost, label: 'سعر الشراء', allowZero: true)),
+                Expanded(child: MoneyField(controller: _cost, label: L10n.tr('prod_cost'), allowZero: true)),
                 const SizedBox(width: 8),
-                Expanded(child: MoneyField(controller: _price, label: 'سعر البيع', allowZero: true)),
+                Expanded(child: MoneyField(controller: _price, label: L10n.tr('prod_price'), allowZero: true)),
               ],
             ),
             const SizedBox(height: 12),
@@ -246,27 +243,27 @@ class _ProductSheetState extends State<_ProductSheet> {
                 Expanded(
                   child: QtyField(
                     controller: _qty,
-                    label: 'الكمية المتوفرة',
-                    helper: existing == null ? 'الرصيد الافتتاحي يُثبَّت كقيد مخزون/رأس مال' : 'أي تغيير يُسجَّل كتسوية محاسبية',
+                    label: L10n.tr('prod_qty_available'),
+                    helper: existing == null ? L10n.tr('prod_qty_helper_new') : L10n.tr('prod_qty_helper_edit'),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Expanded(child: QtyField(controller: _min, label: 'حد التنبيه')),
+                Expanded(child: QtyField(controller: _min, label: L10n.tr('prod_min_qty'))),
               ],
             ),
             const SizedBox(height: 16),
-            FilledButton(onPressed: _saving ? null : _save, child: const Text('حفظ')),
+            FilledButton(onPressed: _saving ? null : _save, child: Text(L10n.tr('save'))),
             if (existing != null) ...[
               const SizedBox(height: 12),
               OutlinedButton.icon(
                 onPressed: _adjust,
                 icon: const Icon(Icons.tune),
-                label: const Text('تسوية كمية (إدخال/إخراج)'),
+                label: Text(L10n.tr('prod_adjust')),
               ),
               const SizedBox(height: 16),
               Align(
                 alignment: AlignmentDirectional.centerStart,
-                child: Text('سجل حركة المخزون', style: Theme.of(context).textTheme.titleSmall),
+                child: Text(L10n.tr('prod_stock_log'), style: Theme.of(context).textTheme.titleSmall),
               ),
               const SizedBox(height: 8),
               FutureBuilder<List<StockMove>>(
@@ -274,9 +271,9 @@ class _ProductSheetState extends State<_ProductSheet> {
                 builder: (context, snap) {
                   final moves = snap.data ?? [];
                   if (moves.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.all(8),
-                      child: Text('لا توجد حركات مسجلة بعد', style: TextStyle(color: Colors.grey)),
+                    return Padding(
+                      padding: const EdgeInsets.all(8),
+                      child: Text(L10n.tr('prod_no_moves'), style: const TextStyle(color: Colors.grey)),
                     );
                   }
                   return Column(
@@ -306,13 +303,13 @@ class _ProductSheetState extends State<_ProductSheet> {
   }
 
   String _kindLabel(String kind) => switch (kind) {
-        'sale' => 'بيع',
-        'purchase' => 'شراء',
-        'return_in' => 'مرتجع وارد',
-        'return_out' => 'مرتجع صادر',
-        'adjust_in' => 'إدخال يدوي',
-        'adjust_out' => 'إخراج يدوي',
-        'cancel_in' => 'إلغاء فاتورة',
+        'sale' => L10n.tr('prod_sell'),
+        'purchase' => L10n.tr('pur_invoice'),
+        'return_in' => L10n.trv('مرتجع وارد'),
+        'return_out' => L10n.trv('مرتجع صادر'),
+        'adjust_in' => L10n.trv('إدخال يدوي'),
+        'adjust_out' => L10n.trv('إخراج يدوي'),
+        'cancel_in' => L10n.trv('إلغاء فاتورة'),
         _ => kind,
       };
 }
@@ -339,39 +336,39 @@ class _AdjustDialogState extends State<_AdjustDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('تسوية المخزون'),
+      title: Text(L10n.tr('prod_adjust_title')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text('الرصيد الحالي: ${Fmt.qty(widget.product.qty)} ${widget.product.unit}'),
+          Text('${L10n.tr('prod_current_balance')}: ${Fmt.qty(widget.product.qty)} ${L10n.trv(widget.product.unit)}'),
           const SizedBox(height: 12),
           SegmentedButton<bool>(
             showSelectedIcon: false,
-            segments: const [
-              ButtonSegment(value: true, label: Text('إدخال'), icon: Icon(Icons.arrow_downward)),
-              ButtonSegment(value: false, label: Text('إخراج'), icon: Icon(Icons.arrow_upward)),
+            segments: [
+              ButtonSegment(value: true, label: Text(L10n.tr('prod_adjust_in')), icon: const Icon(Icons.arrow_downward)),
+              ButtonSegment(value: false, label: Text(L10n.tr('prod_adjust_out')), icon: const Icon(Icons.arrow_upward)),
             ],
             selected: {_in},
             onSelectionChanged: (v) => setState(() => _in = v.first),
           ),
           const SizedBox(height: 12),
-          QtyField(controller: _qty, label: 'الكمية', allowZero: false),
+          QtyField(controller: _qty, label: L10n.tr('quantity'), allowZero: false),
           const SizedBox(height: 12),
-          TextField(controller: _note, decoration: const InputDecoration(labelText: 'سبب التسوية (اختياري)')),
+          TextField(controller: _note, decoration: InputDecoration(labelText: L10n.tr('prod_adjust_reason'))),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(L10n.tr('cancel'))),
         FilledButton(
           onPressed: () {
             final q = Fmt.parseQty(_qty.text);
             if (q == null || q <= 0) {
-              showMsg(context, 'أدخل كمية صحيحة', error: true);
+              showMsg(context, L10n.tr('prod_adjust_err'), error: true);
               return;
             }
             Navigator.pop(context, (_in ? q : -q, _note.text.trim().isEmpty ? null : _note.text.trim()));
           },
-          child: const Text('تنفيذ'),
+          child: Text(L10n.tr('prod_execute')),
         ),
       ],
     );

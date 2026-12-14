@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/db.dart';
 import '../data/repo.dart';
 import 'format.dart';
+import 'l10n.dart';
 
 class AppState extends ChangeNotifier {
   ThemeMode themeMode = ThemeMode.light;
@@ -19,6 +20,7 @@ class AppState extends ChangeNotifier {
     Fmt.currency = kCurrencies.firstWhere((c) => c.code == code, orElse: () => kCurrencies.first);
     final t = _prefs!.getString('theme') ?? 'light';
     themeMode = ThemeMode.values.firstWhere((m) => m.name == t, orElse: () => ThemeMode.light);
+    L10n.lang = (_prefs!.getString('lang') ?? 'ar') == 'en' ? AppLang.en : AppLang.ar;
     Repo.instance.onChanged = bump;
     try {
       await AppDb.get();
@@ -42,6 +44,13 @@ class AppState extends ChangeNotifier {
     Fmt.currency = c;
     await _prefs?.setString('currency', c.code);
     bump();
+  }
+
+  Future<void> setLang(AppLang l) async {
+    if (L10n.lang == l) return;
+    L10n.lang = l;
+    await _prefs?.setString('lang', l.name);
+    notifyListeners();
   }
 
   // ───────────────── قفل PIN ─────────────────

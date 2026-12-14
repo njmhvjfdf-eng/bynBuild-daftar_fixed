@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../core/app_state.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/db.dart';
 import '../data/models.dart';
 import '../services/export.dart';
@@ -31,33 +32,33 @@ class SettingsPage extends StatelessWidget {
       await state.setCurrency(nc);
     });
     if (ok && context.mounted) {
-      showMsg(context, choice.rate != null ? 'تم تحويل المبالغ إلى ${nc.name}' : 'تم تغيير رمز العملة إلى ${nc.name} دون تحويل المبالغ');
+      showMsg(context, L10n.tr(choice.rate != null ? 'set_currency_converted' : 'set_currency_changed').replaceAll('{name}', nc.name));
     }
   }
 
   Future<bool> _setupPin(BuildContext context) async {
     final state = context.read<AppState>();
     if (state.hasPin) {
-      final current = await _pinDialog(context, 'أدخل الرمز الحالي');
+      final current = await _pinDialog(context, L10n.tr('set_pin_current'));
       if (current == null) return false;
       if (!state.verifyPin(current)) {
-        if (context.mounted) showMsg(context, 'الرمز الحالي غير صحيح', error: true);
+        if (context.mounted) showMsg(context, L10n.tr('set_pin_wrong_current'), error: true);
         return false;
       }
     }
-    final pin = await _pinDialog(context, 'رمز PIN جديد (4-8 أرقام)');
+    final pin = await _pinDialog(context, L10n.tr('set_pin_new'));
     if (pin == null) return false;
-    final confirm = await _pinDialog(context, 'أكد رمز PIN');
+    final confirm = await _pinDialog(context, L10n.tr('set_pin_confirm'));
     if (confirm == null) return false;
     if (pin != confirm) {
-      if (context.mounted) showMsg(context, 'الرمزان غير متطابقين', error: true);
+      if (context.mounted) showMsg(context, L10n.tr('set_pin_mismatch'), error: true);
       return false;
     }
     try {
       await state.setPin(pin);
       return true;
     } catch (e) {
-      if (context.mounted) showMsg(context, 'رمز غير صالح: يجب أن يكون من 4 إلى 8 أرقام', error: true);
+      if (context.mounted) showMsg(context, L10n.tr('set_pin_invalid'), error: true);
       return false;
     }
   }
@@ -75,11 +76,11 @@ class SettingsPage extends StatelessWidget {
           keyboardType: TextInputType.number,
           maxLength: 8,
           inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-          decoration: const InputDecoration(labelText: 'رمز PIN'),
+          decoration: InputDecoration(labelText: L10n.tr('set_pin')),
         ),
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: const Text('تأكيد')),
+          TextButton(onPressed: () => Navigator.pop(c), child: Text(L10n.tr('cancel'))),
+          FilledButton(onPressed: () => Navigator.pop(c, ctl.text), child: Text(L10n.tr('confirm'))),
         ],
       ),
     );
@@ -101,22 +102,22 @@ class SettingsPage extends StatelessWidget {
       final f = res.files.single;
       List<int>? bytes = f.bytes;
       if (bytes == null && f.path != null) bytes = await File(f.path!).readAsBytes();
-      if (bytes == null) throw AppException('تعذّرت قراءة الملف');
+      if (bytes == null) throw AppException(L10n.isAr ? 'تعذّرت قراءة الملف' : 'Could not read the file');
       try {
         final decoded = jsonDecode(utf8.decode(bytes));
         if (decoded is! Map<String, dynamic>) throw const FormatException();
         json = decoded;
       } on FormatException {
-        throw AppException('الملف ليس نسخة احتياطية صالحة (JSON غير صحيح)');
+        throw AppException(L10n.isAr ? 'الملف ليس نسخة احتياطية صالحة (JSON غير صحيح)' : 'The file is not a valid backup (invalid JSON)');
       }
     });
     if (!ok1 || json == null || !context.mounted) return;
     final data = json!;
     final confirmed = await confirmDialog(
       context,
-      'استعادة نسخة احتياطية',
-      'سيتم استبدال جميع البيانات الحالية بمحتوى النسخة الاحتياطية. هل تريد المتابعة؟',
-      confirmText: 'استعادة',
+      L10n.tr('set_restore_title'),
+      L10n.tr('set_restore_msg'),
+      confirmTextKey: 'set_restore_btn',
     );
     if (!confirmed || !context.mounted) return;
     final ok = await guard(context, () async {
@@ -129,7 +130,7 @@ class SettingsPage extends StatelessWidget {
         state.bump();
       }
     });
-    if (ok && context.mounted) showMsg(context, 'تمت استعادة البيانات بنجاح');
+    if (ok && context.mounted) showMsg(context, L10n.tr('set_restored'));
   }
 
   Future<void> _clear(BuildContext context) async {
@@ -140,19 +141,45 @@ class SettingsPage extends StatelessWidget {
       await AppDb.clearAll();
       state.bump();
     });
-    if (ok && context.mounted) showMsg(context, 'تم مسح جميع البيانات');
+    if (ok && context.mounted) showMsg(context, L10n.tr('set_cleared'));
   }
 
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
     return Scaffold(
-      appBar: AppBar(title: const Text('الإعدادات')),
+      appBar: appBar(context, 'set_title'),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
-          const SectionTitle('العملة الأساسية'),
-          Card(
+          // ── اللغة ──
+          TSectionTitle('set_language'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Column(
+              children: [
+                RadioListTile<AppLang>(
+                  value: AppLang.ar,
+                  groupValue: L10n.lang,
+                  title: Text(L10n.tr('set_arabic')),
+                  subtitle: Text(L10n.isAr ? 'واجهات عربية باتجاه من اليمين إلى اليسار' : 'Arabic interface with right-to-left direction'),
+                  onChanged: (_) => state.setLang(AppLang.ar),
+                ),
+                const Divider(height: 1),
+                RadioListTile<AppLang>(
+                  value: AppLang.en,
+                  groupValue: L10n.lang,
+                  title: const Text('English'),
+                  subtitle: Text(L10n.isAr ? 'واجهات إنجليزية باتجاه من اليسار إلى اليمين' : 'English interface with left-to-right direction'),
+                  onChanged: (_) => state.setLang(AppLang.en),
+                ),
+              ],
+            ),
+          ),
+          // ── العملة ──
+          TSectionTitle('set_currency'),
+          AppCard(
+            padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(
               children: [
                 for (final c in kCurrencies)
@@ -165,80 +192,89 @@ class SettingsPage extends StatelessWidget {
               ],
             ),
           ),
-          const SectionTitle('قفل التطبيق'),
-          Card(
+          // ── قفل التطبيق ──
+          TSectionTitle('set_lock'),
+          AppCard(
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
                   leading: Icon(state.hasPin ? Icons.lock_outline : Icons.lock_open_outlined),
-                  title: Text(state.hasPin ? 'تغيير رمز PIN' : 'تفعيل قفل PIN'),
-                  subtitle: Text(state.hasPin ? 'يطلب الرمز عند فتح التطبيق' : 'حماية إضافية لبياناتك المحلية'),
+                  title: Text(L10n.tr(state.hasPin ? 'set_pin_change' : 'set_pin_enable')),
+                  subtitle: Text(L10n.tr(state.hasPin ? 'set_pin_on' : 'set_pin_off')),
                   onTap: () async {
                     final ok = await _setupPin(context);
-                    if (ok && context.mounted) showMsg(context, state.hasPin ? 'تم تفعيل القفل' : 'تم تغيير الرمز');
+                    if (ok && context.mounted) showMsg(context, L10n.tr('set_pin_lock_enabled'));
                   },
                 ),
                 if (state.hasPin)
                   ListTile(
                     leading: const Icon(Icons.lock_open, color: kRed),
-                    title: const Text('إلغاء القفل', style: TextStyle(color: kRed)),
+                    title: Text(L10n.tr('set_unlock'), style: const TextStyle(color: kRed)),
                     onTap: () async {
-                      final ok = await confirmDialog(context, 'إلغاء القفل', 'سيتم إيقاف طلب رمز PIN عند فتح التطبيق.', confirmText: 'إلغاء القفل');
+                      final ok = await confirmDialog(context, L10n.tr('set_unlock'), L10n.tr('set_unlock_msg'), confirmTextKey: 'set_unlock_btn');
                       if (ok) await context.read<AppState>().removePin();
                     },
                   ),
               ],
             ),
           ),
-          const SectionTitle('المظهر'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: SegmentedButton<ThemeMode>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: ThemeMode.light, label: Text('فاتح'), icon: Icon(Icons.light_mode_outlined)),
-                  ButtonSegment(value: ThemeMode.dark, label: Text('داكن'), icon: Icon(Icons.dark_mode_outlined)),
-                  ButtonSegment(value: ThemeMode.system, label: Text('النظام'), icon: Icon(Icons.phone_android)),
-                ],
-                selected: {state.themeMode},
-                onSelectionChanged: (v) => state.setTheme(v.first),
-              ),
+          // ── المظهر ──
+          TSectionTitle('set_appearance'),
+          AppCard(
+            child: SegmentedButton<ThemeMode>(
+              showSelectedIcon: false,
+              segments: [
+                ButtonSegment(value: ThemeMode.light, label: Text(L10n.tr('set_theme_light')), icon: const Icon(Icons.light_mode_outlined)),
+                ButtonSegment(value: ThemeMode.dark, label: Text(L10n.tr('set_theme_dark')), icon: const Icon(Icons.dark_mode_outlined)),
+                ButtonSegment(value: ThemeMode.system, label: Text(L10n.tr('set_theme_system')), icon: const Icon(Icons.phone_android)),
+              ],
+              selected: {state.themeMode},
+              onSelectionChanged: (v) => state.setTheme(v.first),
             ),
           ),
-          const SectionTitle('النسخ الاحتياطي'),
-          Card(
+          // ── النسخ الاحتياطي ──
+          TSectionTitle('set_backup'),
+          AppCard(
+            padding: EdgeInsets.zero,
             child: Column(
               children: [
                 ListTile(
                   leading: const Icon(Icons.upload_file_outlined),
-                  title: const Text('تصدير نسخة احتياطية كاملة (JSON)'),
-                  subtitle: const Text('احفظ الملف في مكان آمن أو شاركه مع نفسك'),
+                  title: Text(L10n.tr('set_backup_export')),
+                  subtitle: Text(L10n.tr('set_backup_export_sub')),
                   onTap: () => _backup(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.restore),
-                  title: const Text('استعادة من نسخة احتياطية'),
-                  subtitle: const Text('يستبدل البيانات الحالية'),
+                  title: Text(L10n.tr('set_backup_import')),
+                  subtitle: Text(L10n.tr('set_backup_import_sub')),
                   onTap: () => _restore(context),
                 ),
                 const Divider(height: 1),
                 ListTile(
                   leading: const Icon(Icons.delete_forever_outlined, color: kRed),
-                  title: const Text('مسح جميع البيانات', style: TextStyle(color: kRed)),
-                  subtitle: const Text('لا يمكن التراجع عن هذا الإجراء'),
+                  title: Text(L10n.tr('set_backup_clear'), style: const TextStyle(color: kRed)),
+                  subtitle: Text(L10n.tr('set_backup_clear_sub')),
                   onTap: () => _clear(context),
                 ),
               ],
             ),
           ),
-          const SectionTitle('حول التطبيق'),
-          const Card(
+          // ── حول التطبيق ──
+          TSectionTitle('set_about'),
+          AppCard(
+            padding: EdgeInsets.zero,
             child: ListTile(
-              leading: Icon(Icons.menu_book_outlined),
-              title: Text('دفتر - المحاسب الشخصي وإدارة المتاجر'),
-              subtitle: Text('الإصدار 2.0.0 • جميع البيانات محفوظة على جهازك ويعمل دون إنترنت'),
+              leading: Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(gradient: kHeaderGradient, borderRadius: BorderRadius.circular(12)),
+                child: const Icon(Icons.menu_book_outlined, color: Colors.white),
+              ),
+              title: Text(L10n.tr('set_about_title')),
+              subtitle: Text('${L10n.tr('set_version')} 2.0.0 • ${L10n.tr('set_about_sub')}'),
             ),
           ),
         ],
@@ -273,22 +309,22 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('تغيير العملة'),
+      title: Text(L10n.tr('set_currency_dialog_title')),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('لديك بيانات مسجلة بعملة ${widget.from.name}. لن يتم أي تحويل تلقائي. اختر:'),
+            Text(L10n.tr('set_currency_dialog_msg').replaceAll('{from}', widget.from.name)),
             const SizedBox(height: 8),
-            const Text('• تحويل المبالغ: أدخل سعر الصرف لتُضرب جميع المبالغ المسجلة به.'),
-            const Text('• تغيير الرمز فقط: تبقى الأرقام كما هي ويتغير رمز العملة.'),
+            Text(L10n.tr('set_currency_convert')),
+            Text(L10n.tr('set_currency_symbol_only')),
             const SizedBox(height: 12),
             TextField(
               controller: _rate,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
               decoration: InputDecoration(
-                labelText: '1 ${widget.from.code} = ؟ ${widget.to.code}',
+                labelText: L10n.tr('set_currency_rate_label').replaceAll('{from}', widget.from.code).replaceAll('{to}', widget.to.code),
                 errorText: _error,
               ),
             ),
@@ -296,18 +332,18 @@ class _CurrencyDialogState extends State<_CurrencyDialog> {
         ),
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        TextButton(onPressed: () => Navigator.pop(context, _CurrencyChoice(null)), child: const Text('تغيير الرمز فقط')),
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(L10n.tr('cancel'))),
+        TextButton(onPressed: () => Navigator.pop(context, _CurrencyChoice(null)), child: Text(L10n.tr('set_currency_symbol_only_btn'))),
         FilledButton(
           onPressed: () {
             final v = double.tryParse(Fmt.digits(_rate.text.trim()));
             if (v == null || v <= 0 || v > 1e9) {
-              setState(() => _error = 'أدخل سعر صرف صحيحاً أكبر من صفر');
+              setState(() => _error = L10n.tr('set_currency_rate_error'));
               return;
             }
             Navigator.pop(context, _CurrencyChoice(v));
           },
-          child: const Text('تحويل المبالغ'),
+          child: Text(L10n.tr('set_currency_convert_btn')),
         ),
       ],
     );
@@ -332,26 +368,26 @@ class _ClearDialogState extends State<_ClearDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: const Text('مسح جميع البيانات'),
+      title: Text(L10n.tr('set_clear_title')),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('سيتم حذف جميع المنتجات والفواتير والعملاء والديون والعمليات المالية نهائياً. يُنصح بتصدير نسخة احتياطية أولاً.'),
+          Text(L10n.tr('set_clear_msg')),
           const SizedBox(height: 12),
           TextField(
             controller: _ctl,
             onChanged: (_) => setState(() {}),
-            decoration: const InputDecoration(labelText: 'اكتب كلمة «حذف» للتأكيد'),
+            decoration: InputDecoration(labelText: L10n.tr('set_clear_label')),
           ),
         ],
       ),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('إلغاء')),
+        TextButton(onPressed: () => Navigator.pop(context, false), child: Text(L10n.tr('cancel'))),
         FilledButton(
           style: FilledButton.styleFrom(backgroundColor: kRed),
-          onPressed: _ctl.text.trim() == 'حذف' ? () => Navigator.pop(context, true) : null,
-          child: const Text('مسح نهائياً'),
+          onPressed: _ctl.text.trim() == (L10n.isAr ? 'حذف' : 'DELETE') ? () => Navigator.pop(context, true) : null,
+          child: Text(L10n.tr('set_clear_confirm')),
         ),
       ],
     );

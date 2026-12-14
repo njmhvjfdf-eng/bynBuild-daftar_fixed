@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'customers_page.dart';
@@ -114,7 +115,7 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
     if (existingIdx >= 0) {
       final l = _lines[existingIdx];
       if (l.q + 1 > l.maxQty + 0.000001) {
-        if (mounted) showMsg(context, 'لا توجد كمية إضافية متوفرة من "${p.name}"', error: true);
+        if (mounted) showMsg(context, L10n.tr('form_err_qty_gt_available').replaceAll('{name}', p.name), error: true);
         return;
       }
       l.qty.text = Fmt.qty(l.q + 1);
@@ -138,32 +139,32 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
   Future<void> _save() async {
     if (!_key.currentState!.validate()) return;
     if (_lines.isEmpty) {
-      showMsg(context, 'أضف منتجاً واحداً على الأقل', error: true);
+      showMsg(context, L10n.tr('form_err_no_items'), error: true);
       return;
     }
     for (final l in _lines) {
       if (l.q <= 0) {
-        showMsg(context, 'الكمية يجب أن تكون أكبر من صفر: ${l.name}', error: true);
+        showMsg(context, '${L10n.tr('form_err_qty_zero')}: ${l.name}', error: true);
         return;
       }
       if (l.q > l.maxQty + 0.000001) {
-        showMsg(context, 'الكمية المتاحة من "${l.name}" هي ${Fmt.qty(l.maxQty)} فقط', error: true);
+        showMsg(context, '${l.name}: ${L10n.tr('form_err_qty_available').replaceAll('{qty}', Fmt.qty(l.maxQty))}', error: true);
         return;
       }
     }
     final discount = _discountC;
     if (discount > _subtotal) {
-      showMsg(context, 'الخصم أكبر من مجموع الفاتورة', error: true);
+      showMsg(context, L10n.tr('form_err_discount'), error: true);
       return;
     }
     final total = _total;
     final paid = _paidC;
     if (paid > total) {
-      showMsg(context, 'المبلغ المدفوع أكبر من إجمالي الفاتورة', error: true);
+      showMsg(context, L10n.tr('form_err_paid_gt_total'), error: true);
       return;
     }
     if (total - paid > 0 && _customerId == null) {
-      showMsg(context, 'اختر العميل لتسجيل المبلغ المتبقي كدين', error: true);
+      showMsg(context, L10n.tr('form_err_need_customer'), error: true);
       return;
     }
     final draft = InvoiceDraft(
@@ -184,7 +185,7 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
     setState(() => _saving = false);
     if (ok) {
       Navigator.pop(context, true);
-      showMsg(context, 'تم حفظ الفاتورة');
+      showMsg(context, L10n.tr('form_saved'));
     }
   }
 
@@ -192,7 +193,7 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
   Widget build(BuildContext context) {
     final editing = widget.existing != null;
     return Scaffold(
-      appBar: AppBar(title: Text(editing ? 'تعديل فاتورة #${widget.existing!.invoice.number}' : 'فاتورة جديدة')),
+      appBar: appBar(context, editing ? 'form_edit_invoice' : 'form_new_invoice'),
       body: _loading
           ? const Center(child: CircularProgressIndicator())
           : Form(
@@ -205,38 +206,38 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
                       Expanded(
                         child: DropdownButtonFormField<int?>(
                           value: _customers.any((c) => c.id == _customerId) ? _customerId : null,
-                          decoration: const InputDecoration(labelText: 'العميل'),
+                          decoration: InputDecoration(labelText: L10n.tr('form_customer')),
                           items: [
-                            const DropdownMenuItem<int?>(value: null, child: Text('بدون عميل (بيع نقدي)')),
+                            DropdownMenuItem<int?>(value: null, child: Text(L10n.tr('sales_no_customer'))),
                             for (final c in _customers) DropdownMenuItem<int?>(value: c.id, child: Text(c.name)),
                           ],
                           onChanged: (v) => setState(() => _customerId = v),
                         ),
                       ),
-                      IconButton(onPressed: _addCustomer, icon: const Icon(Icons.person_add_alt_1), tooltip: 'عميل جديد'),
+                      IconButton(onPressed: _addCustomer, icon: const Icon(Icons.person_add_alt_1), tooltip: L10n.tr('form_new_customer')),
                     ],
                   ),
                   const SizedBox(height: 12),
                   DateField(value: _date, onChanged: (d) => setState(() => _date = d)),
                   SectionTitle(
-                    'الأصناف',
-                    trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('إضافة منتج')),
+                    L10n.tr('form_items'),
+                    trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: Text(L10n.tr('form_add_product'))),
                   ),
                   if (_lines.isEmpty)
-                    const SizedBox(height: 100, child: EmptyState(icon: Icons.shopping_cart_outlined, text: 'لم تتم إضافة أي منتج بعد'))
+                    SizedBox(height: 100, child: EmptyState(icon: Icons.shopping_cart_outlined, text: L10n.tr('form_no_items')))
                   else
                     for (var i = 0; i < _lines.length; i++) _lineCard(i),
                   const SizedBox(height: 12),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: MoneyField(controller: _discount, label: 'الخصم', required: false, allowZero: true, onChanged: (_) => _recalc())),
+                      Expanded(child: MoneyField(controller: _discount, label: L10n.tr('discount'), required: false, allowZero: true, onChanged: (_) => _recalc())),
                       const SizedBox(width: 8),
                       Expanded(
                         child: DropdownButtonFormField<String>(
                           value: _method,
-                          decoration: const InputDecoration(labelText: 'طريقة الدفع'),
-                          items: [for (final m in kPaymentMethods) DropdownMenuItem(value: m, child: Text(m))],
+                          decoration: InputDecoration(labelText: L10n.tr('payment_method')),
+                          items: paymentMethodItems(),
                           onChanged: (v) => setState(() => _method = v ?? _method),
                         ),
                       ),
@@ -245,33 +246,30 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
                   const SizedBox(height: 12),
                   MoneyField(
                     controller: _paid,
-                    label: 'المبلغ المدفوع',
+                    label: L10n.tr('paid_amount'),
                     allowZero: true,
                     onChanged: (_) => setState(() => _paidTouched = true),
                   ),
                   const SizedBox(height: 12),
-                  TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)')),
+                  TextFormField(controller: _note, decoration: InputDecoration(labelText: L10n.tr('note_optional'))),
                   const SizedBox(height: 12),
-                  Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(
-                        children: [
-                          _sumRow('المجموع', Fmt.money(_subtotal)),
-                          _sumRow('الخصم', Fmt.money(math.min(_discountC, _subtotal))),
-                          const Divider(),
-                          _sumRow('الإجمالي', Fmt.money(_total), bold: true),
-                          _sumRow('المدفوع', Fmt.money(_paidC), color: kGreen),
-                          _sumRow('المتبقي', Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kRed : kGreen),
-                        ],
-                      ),
+                  AppCard(
+                    child: Column(
+                      children: [
+                        _sumRow(L10n.tr('subtotal'), Fmt.money(_subtotal)),
+                        _sumRow(L10n.tr('discount'), Fmt.money(math.min(_discountC, _subtotal))),
+                        const Divider(),
+                        _sumRow(L10n.tr('total'), Fmt.money(_total), bold: true),
+                        _sumRow(L10n.tr('paid'), Fmt.money(_paidC), color: kGreen),
+                        _sumRow(L10n.tr('remaining'), Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kRed : kGreen),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 12),
                   FilledButton.icon(
                     onPressed: _saving ? null : _save,
                     icon: const Icon(Icons.save_outlined),
-                    label: Text(editing ? 'حفظ التعديلات' : 'حفظ الفاتورة'),
+                    label: Text(L10n.tr(editing ? 'form_save_edits' : 'form_save_invoice')),
                   ),
                   const SizedBox(height: 24),
                 ],
@@ -290,48 +288,45 @@ class _InvoiceFormPageState extends State<InvoiceFormPage> {
 
   Widget _lineCard(int i) {
     final l = _lines[i];
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(10),
-        child: Column(
-          children: [
-            Row(
-              children: [
-                Expanded(child: Text(l.name, style: const TextStyle(fontWeight: FontWeight.bold))),
-                IconButton(
-                  onPressed: () {
-                    final removed = _lines.removeAt(i);
-                    removed.dispose();
-                    _recalc();
-                  },
-                  icon: const Icon(Icons.close),
-                  tooltip: 'إزالة',
+    return AppCard(
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: Text(l.name, style: const TextStyle(fontWeight: FontWeight.bold))),
+              IconButton(
+                onPressed: () {
+                  final removed = _lines.removeAt(i);
+                  removed.dispose();
+                  _recalc();
+                },
+                icon: const Icon(Icons.close),
+                tooltip: L10n.tr('remove'),
+              ),
+            ],
+          ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: QtyField(
+                  controller: l.qty,
+                  label: L10n.tr('quantity'),
+                  allowZero: false,
+                  helper: l.maxQty >= 1e11 ? null : '${L10n.tr('form_available')}: ${Fmt.qty(l.maxQty)}',
+                  onChanged: (_) => _recalc(),
                 ),
-              ],
-            ),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: QtyField(
-                    controller: l.qty,
-                    label: 'الكمية',
-                    allowZero: false,
-                    helper: l.maxQty >= 1e11 ? null : 'المتاح: ${Fmt.qty(l.maxQty)}',
-                    onChanged: (_) => _recalc(),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(child: MoneyField(controller: l.price, label: 'سعر الوحدة', allowZero: true, onChanged: (_) => _recalc())),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Text('الإجمالي: ${Fmt.money(l.total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(child: MoneyField(controller: l.price, label: L10n.tr('unit_price'), allowZero: true, onChanged: (_) => _recalc())),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Text('${L10n.tr('total')}: ${Fmt.money(l.total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
   }
@@ -358,7 +353,7 @@ class _ProductPickerState extends State<_ProductPicker> {
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: TextField(
                 autofocus: false,
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث عن منتج', isDense: true),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: L10n.tr('form_search_product'), isDense: true),
                 onChanged: (v) => setState(() => _q = v),
               ),
             ),
@@ -371,7 +366,7 @@ class _ProductPickerState extends State<_ProductPicker> {
                   if (!snap.hasData) return const Center(child: CircularProgressIndicator());
                   final list = snap.data!;
                   if (list.isEmpty) {
-                    return const EmptyState(icon: Icons.inventory_2_outlined, text: 'لا توجد منتجات متوفرة في المخزون');
+                    return EmptyState(icon: Icons.inventory_2_outlined, text: L10n.tr('form_no_stock_products'));
                   }
                   return ListView.builder(
                     itemCount: list.length,
@@ -379,7 +374,7 @@ class _ProductPickerState extends State<_ProductPicker> {
                       final p = list[i];
                       return ListTile(
                         title: Text(p.name),
-                        subtitle: Text('المتوفر: ${Fmt.qty(p.qty)}${(p.code ?? '').isEmpty ? '' : ' • ${p.code}'}'),
+                        subtitle: Text('${L10n.tr('form_available_short')}: ${Fmt.qty(p.qty)}${(p.code ?? '').isEmpty ? '' : ' • ${p.code}'}'),
                         trailing: Text(Fmt.money(p.price), style: const TextStyle(fontWeight: FontWeight.bold)),
                         onTap: () => Navigator.pop(context, p),
                       );

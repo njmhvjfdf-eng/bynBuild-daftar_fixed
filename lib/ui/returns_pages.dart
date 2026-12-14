@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import '../core/format.dart';
+import '../core/l10n.dart';
 import '../data/models.dart';
 import '../data/repo.dart';
 import 'customers_page.dart';
@@ -59,7 +60,7 @@ class _PickerState extends State<_Picker> {
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 0, 12, 8),
               child: TextField(
-                decoration: const InputDecoration(prefixIcon: Icon(Icons.search), hintText: 'ابحث عن منتج', isDense: true),
+                decoration: InputDecoration(prefixIcon: const Icon(Icons.search), hintText: L10n.tr('form_search_product'), isDense: true),
                 onChanged: (v) => setState(() => _q = v),
               ),
             ),
@@ -72,7 +73,7 @@ class _PickerState extends State<_Picker> {
                   if (!snap.hasData) return const Center(child: CircularProgressIndicator());
                   final list = snap.data!;
                   if (list.isEmpty) {
-                    return const EmptyState(icon: Icons.inventory_2_outlined, text: 'لا توجد منتجات مطابقة');
+                    return EmptyState(icon: Icons.inventory_2_outlined, text: L10n.tr('prod_empty_filtered'));
                   }
                   return ListView.builder(
                     itemCount: list.length,
@@ -80,7 +81,7 @@ class _PickerState extends State<_Picker> {
                       final p = list[i];
                       return ListTile(
                         title: Text(p.name),
-                        subtitle: Text('المتوفر: ${Fmt.qty(p.qty)}${(p.code ?? '').isEmpty ? '' : ' • ${p.code}'}'),
+                        subtitle: Text('${L10n.tr('form_available_short')}: ${Fmt.qty(p.qty)}${(p.code ?? '').isEmpty ? '' : ' • ${p.code}'}'),
                         trailing: Text(Fmt.money(p.price), style: const TextStyle(fontWeight: FontWeight.bold)),
                         onTap: () => Navigator.pop(context, p),
                       );
@@ -161,23 +162,23 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
 
   Future<void> _save() async {
     if (_lines.isEmpty) {
-      showMsg(context, 'أضف صنفاً واحداً على الأقل', error: true);
+      showMsg(context, L10n.tr('ret_err_no_items'), error: true);
       return;
     }
     for (final l in _lines) {
       if (l.q <= 0) {
-        showMsg(context, 'الكمية يجب أن تكون أكبر من صفر: ${l.name}', error: true);
+        showMsg(context, '${L10n.tr('form_err_qty_zero')}: ${l.name}', error: true);
         return;
       }
     }
     final total = _total;
     final paid = _paidC;
     if (paid > total) {
-      showMsg(context, 'المبلغ المسترد أكبر من إجمالي المرتجع', error: true);
+      showMsg(context, L10n.tr('ret_err_refund_gt'), error: true);
       return;
     }
     if (total - paid > 0 && _customerId == null) {
-      showMsg(context, 'اختر العميل لتسجيل المتبقي كرصيد مستحق له', error: true);
+      showMsg(context, L10n.tr('ret_err_need_customer'), error: true);
       return;
     }
     setState(() => _saving = true);
@@ -196,14 +197,14 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
     setState(() => _saving = false);
     if (ok) {
       Navigator.pop(context, true);
-      showMsg(context, 'تم حفظ مرتجع المبيعات');
+      showMsg(context, L10n.tr('ret_saved_sales'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.invoice == null ? 'مرتجع مبيعات' : 'مرتجع عن فاتورة #${widget.invoice!.invoice.number}')),
+      appBar: appBar(context, widget.invoice == null ? 'ret_sales_title' : 'ret_sales_about'),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -214,9 +215,9 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
                 final list = snap.data ?? [];
                 return DropdownButtonFormField<int?>(
                   value: list.any((c) => c.id == _customerId) ? _customerId : null,
-                  decoration: const InputDecoration(labelText: 'العميل'),
+                  decoration: InputDecoration(labelText: L10n.tr('form_customer')),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('بدون عميل')),
+                    DropdownMenuItem<int?>(value: null, child: Text(L10n.tr('ret_no_customer'))),
                     for (final c in list) DropdownMenuItem<int?>(value: c.id, child: Text(c.name)),
                   ],
                   onChanged: (v) => setState(() => _customerId = v),
@@ -224,59 +225,57 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
               },
             )
           else
-            Card(
+            AppCard(
+              padding: EdgeInsets.zero,
               child: ListTile(
                 leading: const Icon(Icons.person_outline),
-                title: Text(widget.invoice!.invoice.customerName ?? 'بدون عميل'),
+                title: Text(widget.invoice!.invoice.customerName ?? L10n.tr('detail_no_customer')),
                 trailing: TextButton.icon(
                   onPressed: () async {
                     final id = await showCustomerDialog(context);
                     if (id != null) setState(() => _customerId = id);
                   },
                   icon: const Icon(Icons.edit),
-                  label: const Text('تغيير'),
+                  label: Text(L10n.tr('change')),
                 ),
               ),
             ),
           const SizedBox(height: 12),
           DateField(value: _date, onChanged: (d) => setState(() => _date = d)),
-          SectionTitle('الأصناف المرتجعة', trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('إضافة'))),
+          SectionTitle(L10n.tr('ret_returned_items'), trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: Text(L10n.tr('ret_add')))),
           if (_lines.isEmpty)
-            const SizedBox(height: 100, child: EmptyState(icon: Icons.assignment_return_outlined, text: 'لم تتم إضافة أي صنف بعد'))
+            SizedBox(height: 100, child: EmptyState(icon: Icons.assignment_return_outlined, text: L10n.tr('ret_empty_items')))
           else
             for (var i = 0; i < _lines.length; i++)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(_lines[i].name, style: const TextStyle(fontWeight: FontWeight.bold))),
-                          IconButton(
-                            onPressed: () {
-                              final removed = _lines.removeAt(i);
-                              removed.dispose();
-                              _recalc();
-                            },
-                            icon: const Icon(Icons.close),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(child: QtyField(controller: _lines[i].qty, label: 'الكمية المرتجعة', allowZero: false, onChanged: (_) => _recalc())),
-                          const SizedBox(width: 8),
-                          Expanded(child: MoneyField(controller: _lines[i].price, label: 'سعر الوحدة', allowZero: true, onChanged: (_) => _recalc())),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text('الإجمالي: ${Fmt.money(_lines[i].total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
+              AppCard(
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(_lines[i].name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                        IconButton(
+                          onPressed: () {
+                            final removed = _lines.removeAt(i);
+                            removed.dispose();
+                            _recalc();
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: QtyField(controller: _lines[i].qty, label: L10n.tr('ret_returned_qty'), allowZero: false, onChanged: (_) => _recalc())),
+                        const SizedBox(width: 8),
+                        Expanded(child: MoneyField(controller: _lines[i].price, label: L10n.tr('unit_price'), allowZero: true, onChanged: (_) => _recalc())),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text('${L10n.tr('total')}: ${Fmt.money(_lines[i].total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
                 ),
               ),
           const SizedBox(height: 12),
@@ -285,8 +284,8 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _method,
-                  decoration: const InputDecoration(labelText: 'طريقة الرد'),
-                  items: [for (final m in kPaymentMethods) DropdownMenuItem(value: m, child: Text(m))],
+                  decoration: InputDecoration(labelText: L10n.tr('ret_method')),
+                  items: paymentMethodItems(),
                   onChanged: (v) => setState(() => _method = v ?? _method),
                 ),
               ),
@@ -294,7 +293,7 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
               Expanded(
                 child: MoneyField(
                   controller: _paid,
-                  label: 'المبلغ المسترد',
+                  label: L10n.tr('ret_refunded'),
                   allowZero: true,
                   onChanged: (_) => setState(() => _paidTouched = true),
                 ),
@@ -302,25 +301,22 @@ class _SalesReturnFormPageState extends State<SalesReturnFormPage> {
             ],
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)')),
+          TextFormField(controller: _note, decoration: InputDecoration(labelText: L10n.tr('note_optional'))),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  _row('إجمالي المرتجع', Fmt.money(_total), bold: true),
-                  _row('المسترد نقداً', Fmt.money(math.min(_paidC, _total)), color: kGreen),
-                  _row('رصيد مستحق للعميل', Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kOrange : kGreen),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              children: [
+                _row(L10n.tr('ret_total'), Fmt.money(_total), bold: true),
+                _row(L10n.tr('ret_cash_refunded'), Fmt.money(math.min(_paidC, _total)), color: kGreen),
+                _row(L10n.tr('ret_customer_credit'), Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kOrange : kGreen),
+              ],
             ),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.assignment_return_outlined),
-            label: const Text('حفظ المرتجع وإرجاع الكميات للمخزون'),
+            label: Text(L10n.tr('ret_save_sales')),
           ),
           const SizedBox(height: 24),
         ],
@@ -402,23 +398,23 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
 
   Future<void> _save() async {
     if (_lines.isEmpty) {
-      showMsg(context, 'أضف صنفاً واحداً على الأقل', error: true);
+      showMsg(context, L10n.tr('ret_err_no_items'), error: true);
       return;
     }
     for (final l in _lines) {
       if (l.q <= 0) {
-        showMsg(context, 'الكمية يجب أن تكون أكبر من صفر: ${l.name}', error: true);
+        showMsg(context, '${L10n.tr('form_err_qty_zero')}: ${l.name}', error: true);
         return;
       }
     }
     final total = _total;
     final paid = _paidC;
     if (paid > total) {
-      showMsg(context, 'المبلغ المسترد أكبر من إجمالي المرتجع', error: true);
+      showMsg(context, L10n.tr('ret_err_refund_gt'), error: true);
       return;
     }
     if (total - paid > 0 && _supplierId == null) {
-      showMsg(context, 'اختر المورد لتسجيل المتبقي كمستحق منه', error: true);
+      showMsg(context, L10n.tr('ret_err_need_supplier'), error: true);
       return;
     }
     setState(() => _saving = true);
@@ -437,14 +433,14 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
     setState(() => _saving = false);
     if (ok) {
       Navigator.pop(context, true);
-      showMsg(context, 'تم حفظ مرتجع المشتريات');
+      showMsg(context, L10n.tr('ret_saved_purchase'));
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(widget.purchase == null ? 'مرتجع مشتريات' : 'مرتجع عن شراء #${widget.purchase!.purchase.number}')),
+      appBar: appBar(context, widget.purchase == null ? 'ret_purchase_title' : 'ret_purchase_about'),
       body: ListView(
         padding: const EdgeInsets.all(12),
         children: [
@@ -455,9 +451,9 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
                 final list = snap.data ?? [];
                 return DropdownButtonFormField<int?>(
                   value: list.any((c) => c.id == _supplierId) ? _supplierId : null,
-                  decoration: const InputDecoration(labelText: 'المورد'),
+                  decoration: InputDecoration(labelText: L10n.tr('pur_supplier')),
                   items: [
-                    const DropdownMenuItem<int?>(value: null, child: Text('بدون مورد')),
+                    DropdownMenuItem<int?>(value: null, child: Text(L10n.tr('ret_no_supplier'))),
                     for (final c in list) DropdownMenuItem<int?>(value: c.id, child: Text(c.name)),
                   ],
                   onChanged: (v) => setState(() => _supplierId = v),
@@ -465,59 +461,57 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
               },
             )
           else
-            Card(
+            AppCard(
+              padding: EdgeInsets.zero,
               child: ListTile(
                 leading: const Icon(Icons.local_shipping_outlined),
-                title: Text(widget.purchase!.purchase.supplierName ?? 'بدون مورد'),
+                title: Text(widget.purchase!.purchase.supplierName ?? L10n.tr('detail_no_customer')),
                 trailing: TextButton.icon(
                   onPressed: () async {
                     final id = await showSupplierDialog(context);
                     if (id != null) setState(() => _supplierId = id);
                   },
                   icon: const Icon(Icons.edit),
-                  label: const Text('تغيير'),
+                  label: Text(L10n.tr('change')),
                 ),
               ),
             ),
           const SizedBox(height: 12),
           DateField(value: _date, onChanged: (d) => setState(() => _date = d)),
-          SectionTitle('الأصناف المُرجعة للمورد', trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: const Text('إضافة'))),
+          SectionTitle(L10n.tr('ret_returned_to_supplier'), trailing: FilledButton.tonalIcon(onPressed: _addProduct, icon: const Icon(Icons.add), label: Text(L10n.tr('ret_add')))),
           if (_lines.isEmpty)
-            const SizedBox(height: 100, child: EmptyState(icon: Icons.assignment_return_outlined, text: 'لم تتم إضافة أي صنف بعد'))
+            SizedBox(height: 100, child: EmptyState(icon: Icons.assignment_return_outlined, text: L10n.tr('ret_empty_items')))
           else
             for (var i = 0; i < _lines.length; i++)
-              Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(10),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          Expanded(child: Text(_lines[i].name, style: const TextStyle(fontWeight: FontWeight.bold))),
-                          IconButton(
-                            onPressed: () {
-                              final removed = _lines.removeAt(i);
-                              removed.dispose();
-                              _recalc();
-                            },
-                            icon: const Icon(Icons.close),
-                          ),
-                        ],
-                      ),
-                      Row(
-                        children: [
-                          Expanded(child: QtyField(controller: _lines[i].qty, label: 'الكمية', allowZero: false, onChanged: (_) => _recalc())),
-                          const SizedBox(width: 8),
-                          Expanded(child: MoneyField(controller: _lines[i].price, label: 'تكلفة الوحدة', allowZero: true, onChanged: (_) => _recalc())),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: Text('الإجمالي: ${Fmt.money(_lines[i].total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                    ],
-                  ),
+              AppCard(
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(child: Text(_lines[i].name, style: const TextStyle(fontWeight: FontWeight.bold))),
+                        IconButton(
+                          onPressed: () {
+                            final removed = _lines.removeAt(i);
+                            removed.dispose();
+                            _recalc();
+                          },
+                          icon: const Icon(Icons.close),
+                        ),
+                      ],
+                    ),
+                    Row(
+                      children: [
+                        Expanded(child: QtyField(controller: _lines[i].qty, label: L10n.tr('quantity'), allowZero: false, onChanged: (_) => _recalc())),
+                        const SizedBox(width: 8),
+                        Expanded(child: MoneyField(controller: _lines[i].price, label: L10n.tr('ret_unit_cost'), allowZero: true, onChanged: (_) => _recalc())),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: Text('${L10n.tr('total')}: ${Fmt.money(_lines[i].total)}', style: const TextStyle(fontWeight: FontWeight.bold)),
+                    ),
+                  ],
                 ),
               ),
           const SizedBox(height: 12),
@@ -526,8 +520,8 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
               Expanded(
                 child: DropdownButtonFormField<String>(
                   value: _method,
-                  decoration: const InputDecoration(labelText: 'طريقة الاسترداد'),
-                  items: [for (final m in kPaymentMethods) DropdownMenuItem(value: m, child: Text(m))],
+                  decoration: InputDecoration(labelText: L10n.tr('ret_method_purchase')),
+                  items: paymentMethodItems(),
                   onChanged: (v) => setState(() => _method = v ?? _method),
                 ),
               ),
@@ -535,7 +529,7 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
               Expanded(
                 child: MoneyField(
                   controller: _paid,
-                  label: 'المبلغ المسترد',
+                  label: L10n.tr('ret_refunded'),
                   allowZero: true,
                   onChanged: (_) => setState(() => _paidTouched = true),
                 ),
@@ -543,25 +537,22 @@ class _PurchaseReturnFormPageState extends State<PurchaseReturnFormPage> {
             ],
           ),
           const SizedBox(height: 12),
-          TextFormField(controller: _note, decoration: const InputDecoration(labelText: 'ملاحظة (اختياري)')),
+          TextFormField(controller: _note, decoration: InputDecoration(labelText: L10n.tr('note_optional'))),
           const SizedBox(height: 12),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  _row('إجمالي المرتجع', Fmt.money(_total), bold: true),
-                  _row('المسترد نقداً', Fmt.money(math.min(_paidC, _total)), color: kGreen),
-                  _row('مستحق من المورد', Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kOrange : kGreen),
-                ],
-              ),
+          AppCard(
+            child: Column(
+              children: [
+                _row(L10n.tr('ret_total'), Fmt.money(_total), bold: true),
+                _row(L10n.tr('ret_cash_refunded'), Fmt.money(math.min(_paidC, _total)), color: kGreen),
+                _row(L10n.tr('ret_supplier_due'), Fmt.money(math.max(0, _total - _paidC)), bold: true, color: _total - _paidC > 0 ? kOrange : kGreen),
+              ],
             ),
           ),
           const SizedBox(height: 12),
           FilledButton.icon(
             onPressed: _saving ? null : _save,
             icon: const Icon(Icons.assignment_return_outlined),
-            label: const Text('حفظ المرتجع وإخراج الكميات من المخزون'),
+            label: Text(L10n.tr('ret_save_purchase')),
           ),
           const SizedBox(height: 24),
         ],

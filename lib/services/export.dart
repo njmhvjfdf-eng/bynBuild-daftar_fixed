@@ -5,6 +5,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:share_plus/share_plus.dart';
+import '../core/l10n.dart';
 import '../data/reports.dart';
 
 class ExportService {
@@ -34,7 +35,7 @@ class ExportService {
   static Future<void> shareBackup(Map<String, dynamic> json) async {
     final bytes = utf8.encode(const JsonEncoder.withIndent(' ').convert(json));
     final f = await _write('daftar_backup_${_stamp()}.json', bytes);
-    await _share(f, 'application/json', 'نسخة احتياطية - دفتر');
+    await _share(f, 'application/json', L10n.tr('exp_backup_subject'));
   }
 
   static Future<void> shareCsv(ReportData r) async {
@@ -66,7 +67,7 @@ class ExportService {
     doc.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        textDirection: pw.TextDirection.rtl,
+        textDirection: L10n.isAr ? pw.TextDirection.rtl : pw.TextDirection.ltr,
         margin: const pw.EdgeInsets.all(28),
         maxPages: 500,
         build: (ctx) => [
@@ -84,11 +85,11 @@ class ExportService {
             ),
           pw.SizedBox(height: 14),
           if (r.rows.isEmpty)
-            pw.Text('لا توجد بيانات في هذه الفترة', style: const pw.TextStyle(fontSize: 11))
+            pw.Text(L10n.tr('rep_empty'), style: const pw.TextStyle(fontSize: 11))
           else
             pw.TableHelper.fromTextArray(
-              headers: r.headers,
-              data: r.rows,
+              headers: [for (final h in r.headers) L10n.trv(h)],
+              data: [for (final row in r.rows) [for (final c in row) L10n.trv(c)]],
               headerStyle: headStyle,
               cellStyle: cellStyle,
               headerDecoration: pw.BoxDecoration(color: PdfColor.fromInt(0xFF1B2F55)),

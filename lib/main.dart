@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/app_state.dart';
+import 'core/l10n.dart';
 import 'ui/root_page.dart';
 import 'ui/widgets.dart';
 
@@ -18,18 +19,48 @@ ThemeData _theme(Brightness b) {
   final dark = b == Brightness.dark;
   final scheme = ColorScheme.fromSeed(seedColor: kNavy, brightness: b).copyWith(
     primary: dark ? const Color(0xFF9DB7F0) : kNavy,
-    secondary: kGreen,
+    secondary: kRoyal,
+    surface: dark ? const Color(0xFF1A2233) : Colors.white,
   );
+  final radius = BorderRadius.circular(14);
   return ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    scaffoldBackgroundColor: dark ? const Color(0xFF10151F) : const Color(0xFFF4F6FA),
+    scaffoldBackgroundColor: dark ? const Color(0xFF10151F) : kBg,
     appBarTheme: AppBarTheme(
       backgroundColor: dark ? const Color(0xFF161D2B) : kNavy,
       foregroundColor: Colors.white,
       centerTitle: true,
+      elevation: 0,
     ),
-    inputDecorationTheme: const InputDecorationTheme(border: OutlineInputBorder()),
+    cardTheme: CardTheme(
+      color: scheme.surface,
+      elevation: 0,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      border: OutlineInputBorder(borderRadius: radius),
+      enabledBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.outlineVariant)),
+      focusedBorder: OutlineInputBorder(borderRadius: radius, borderSide: BorderSide(color: scheme.primary, width: 1.6)),
+      filled: true,
+      fillColor: dark ? scheme.surface : const Color(0xFFF7F9FC),
+      isDense: true,
+    ),
+    dialogTheme: DialogTheme(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+    snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: scheme.surface,
+      indicatorColor: kRoyal.withOpacity(0.14),
+      labelTextStyle: WidgetStateProperty.all(const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)), padding: const EdgeInsets.symmetric(vertical: 12)),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      backgroundColor: kRoyal,
+      foregroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    ),
   );
 }
 
@@ -41,9 +72,9 @@ class DaftarApp extends StatelessWidget {
     final state = context.watch<AppState>();
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      title: 'دفتر',
-      locale: const Locale('ar'),
-      supportedLocales: const [Locale('ar')],
+      title: 'Daftar | دفتر',
+      locale: L10n.locale,
+      supportedLocales: const [Locale('ar'), Locale('en')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
       theme: _theme(Brightness.light),
       darkTheme: _theme(Brightness.dark),
@@ -102,16 +133,17 @@ class _LockScreenState extends State<LockScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
-                    radius: 36,
-                    backgroundColor: kNavy.withOpacity(0.1),
-                    child: const Icon(Icons.lock_outline, size: 36, color: kNavy),
+                  Container(
+                    width: 72,
+                    height: 72,
+                    decoration: BoxDecoration(gradient: kHeaderGradient, borderRadius: BorderRadius.circular(22)),
+                    child: const Icon(Icons.lock_outline, size: 34, color: Colors.white),
                   ),
                   const SizedBox(height: 16),
-                  Text('التطبيق مقفل', style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  Text(L10n.tr('lock_title'), style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
                   const SizedBox(height: 8),
                   Text(
-                    _wrong ? 'رمز خاطئ، حاول مجدداً' : 'أدخل رمز PIN للمتابعة',
+                    _wrong ? L10n.tr('lock_wrong') : L10n.tr('lock_enter'),
                     style: TextStyle(color: _wrong ? kRed : Theme.of(context).hintColor),
                   ),
                   const SizedBox(height: 20),
@@ -168,7 +200,7 @@ class _LockScreenState extends State<LockScreen> {
                     child: FilledButton.icon(
                       onPressed: _entered.length >= 4 ? _check : null,
                       icon: const Icon(Icons.lock_open_outlined),
-                      label: const Text('فتح'),
+                      label: Text(L10n.tr('lock_open')),
                     ),
                   ),
                 ],
@@ -224,7 +256,7 @@ class DbErrorPage extends StatelessWidget {
             children: [
               const Icon(Icons.error_outline, size: 56, color: kRed),
               const SizedBox(height: 12),
-              const Text('تعذّر فتح قاعدة البيانات', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              Text(L10n.tr('db_error_title'), style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 8),
               Text('$error', textAlign: TextAlign.center),
             ],
