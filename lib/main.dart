@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:provider/provider.dart';
 import 'core/app_state.dart';
 import 'core/l10n.dart';
+import 'services/store_service.dart';
 import 'ui/root_page.dart';
 import 'ui/widgets.dart';
 
@@ -12,6 +13,7 @@ Future<void> main() async {
   SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp, DeviceOrientation.portraitDown]);
   final state = AppState();
   await state.init();
+  await StoreService.instance.init();
   runApp(ChangeNotifierProvider.value(value: state, child: const DaftarApp()));
 }
 

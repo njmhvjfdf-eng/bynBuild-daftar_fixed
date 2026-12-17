@@ -10,19 +10,107 @@ import '../data/models.dart';
 
 // ─────────────────────────── نظام التصميم ───────────────────────────
 
-const kNavy = Color(0xFF152C4E);
-const kRoyal = Color(0xFF2E6BE6);
+/// لوحة الألوان الأساسية: كحلي داكن + سماوي + أبيض، مع ألوان حالات مالية مساعدة.
+const kNavy = Color(0xFF153B65);
+const kSky = Color(0xFF55BCEB);
+const kRoyal = Color(0xFF1F6FBF);
 const kGreen = Color(0xFF2E9E6B);
 const kRed = Color(0xFFD64545);
 const kOrange = Color(0xFFE08A1E);
-const kBg = Color(0xFFF4F6FA);
+const kPurple = Color(0xFF7B5CD6);
+const kBg = Color(0xFFF3F6FA);
 
-/// تدرّج الهيدر الأساسي (كحلي → أزرق ملكي).
+/// تدرّج الهيدر الأساسي (كحلي → أزرق متوسط).
 const kHeaderGradient = LinearGradient(
-  colors: [kNavy, kRoyal],
+  colors: [kNavy, Color(0xFF1E6DA8)],
   begin: AlignmentDirectional.topStart,
   end: AlignmentDirectional.bottomEnd,
 );
+
+/// شعار Daftar الداخلي: مربع كحلي متدرّج مع حرف D أبيض وشريط سماوي.
+/// يُستخدم في الهيدر والإعدادات و«حول التطبيق».
+class DaftarMark extends StatelessWidget {
+  final double size;
+  final double radius;
+  const DaftarMark({super.key, this.size = 44, this.radius = 12});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(gradient: kHeaderGradient, borderRadius: BorderRadius.circular(radius)),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            'D',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: size * 0.52,
+              height: 0.9,
+              fontWeight: FontWeight.w800,
+              letterSpacing: -1,
+            ),
+          ),
+          Container(
+            width: size * 0.42,
+            height: math.max(2, size * 0.06),
+            decoration: BoxDecoration(color: kSky, borderRadius: BorderRadius.circular(99)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// بطاقة قسم كبيرة: أيقونة ملوّنة في مربع منعش + عنوان + وصف + سهم.
+/// تُستخدم في الرئيسية وقائمة «المزيد».
+class SectionCard extends StatelessWidget {
+  final IconData icon;
+  final Color color;
+  final String title;
+  final String? sub;
+  final VoidCallback onTap;
+  final Widget? trailing;
+  const SectionCard({super.key, required this.icon, required this.color, required this.title, this.sub, required this.onTap, this.trailing});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      onTap: onTap,
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: color.withOpacity(0.12),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
+                if (sub != null && sub!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(sub!, maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: Theme.of(context).hintColor)),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          trailing ?? Icon(Icons.chevron_left, color: Theme.of(context).hintColor),
+        ],
+      ),
+    );
+  }
+}
 
 /// بطاقة حديثة بحواف ناعمة وظل خفيف.
 class AppCard extends StatelessWidget {

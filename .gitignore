@@ -4,7 +4,14 @@
 build/
 .flutter-plugins
 .flutter-plugins-dependencies
-android/
-*.iml
 .idea/
-pubspec.lock
+*.iml
+
+# Android
+android/local.properties
+android/.gradle/
+android/key.properties
+**/*.jks
+**/android/app/debug
+**/android/app/profile
+**/android/app/release

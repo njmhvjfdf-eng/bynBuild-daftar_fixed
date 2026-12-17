@@ -193,7 +193,57 @@ class L10n {
     'more_reports': ('التقارير', 'Reports'),
     'more_reports_sub': ('القوائم المالية والمبيعات والمخزون والديون', 'Financial statements, sales, inventory and debts'),
     'more_settings': ('الإعدادات', 'Settings'),
-    'more_settings_sub': ('اللغة والعملة والمظهر والقفل والنسخ الاحتياطي', 'Language, currency, theme, lock and backup'),
+    'more_settings_sub': ('اللغة والعملة والمظهر والقفل', 'Language, currency, theme and lock'),
+    'nav_reports': ('التقارير', 'Reports'),
+
+    // الرئيسية الجديدة
+    'home_tagline': ('نظام محاسبي متكامل', 'Integrated accounting system'),
+    'home_search_hint': ('ابحث عن قسم...', 'Search for a section...'),
+    'home_no_section': ('لا يوجد قسم مطابق للبحث', 'No section matches your search'),
+    'home_today': ('ملخص اليوم', "Today's summary"),
+    'home_today_sales': ('مبيعات اليوم', "Today's sales"),
+    'home_today_purchases': ('مشتريات اليوم', "Today's purchases"),
+    'home_today_profit': ('أرباح اليوم', "Today's profit"),
+
+    // أقسام الرئيسية
+    'sec_stock': ('المخزون والمنتجات', 'Inventory & products'),
+    'sec_stock_sub': ('الأصناف والكميات وتنبيهات النفاد', 'Items, quantities and stock alerts'),
+    'sec_sales': ('المبيعات وفواتير البيع', 'Sales & invoices'),
+    'sec_sales_sub': ('فواتير البيع والدفعات والآجل', 'Sales invoices, payments and credit'),
+    'sec_purchases': ('المشتريات وفواتير الشراء', 'Purchases & supply'),
+    'sec_purchases_sub': ('فواتير الشراء والموردون والتكاليف', 'Purchase invoices, suppliers and costs'),
+    'sec_parties': ('العملاء والموردون', 'Customers & suppliers'),
+    'sec_parties_sub': ('الأرصدة والديون وكشوف الحسابات', 'Balances, debts and statements'),
+    'sec_cash': ('الصندوق والمصروفات', 'Cash box & expenses'),
+    'sec_cash_sub': ('النقدية والإيرادات والمصروفات', 'Cash, income and expenses'),
+    'sec_reports': ('التقارير والإحصائيات', 'Reports & statistics'),
+    'sec_reports_sub': ('القوائم المالية والأداء والرسوم', 'Financial statements and charts'),
+
+    // قائمة المزيد
+    'more_sreturns': ('مرتجعات المبيعات', 'Sales returns'),
+    'more_sreturns_sub': ('إرجاع بضاعة من عميل مع تحديث المخزون والحساب', 'Return goods from a customer with stock and balance updates'),
+    'more_preturns': ('مرتجعات المشتريات', 'Purchase returns'),
+    'more_preturns_sub': ('إرجاع بضاعة إلى مورد مع تحديث المخزون والحساب', 'Return goods to a supplier with stock and balance updates'),
+    'more_backup': ('النسخ الاحتياطي والاستعادة', 'Backup & restore'),
+    'more_backup_sub': ('تصدير بياناتك واستعادتها بأمان', 'Export and safely restore your data'),
+    'more_about': ('حول التطبيق', 'About the app'),
+    'more_about_sub': ('الإصدار ومعلومات دفتر', 'Version and Daftar information'),
+    'bk_open': ('إدارة النسخ الاحتياطية', 'Manage backups'),
+    'bk_open_sub': ('تصدير كامل، استعادة تحققية، ومسح شامل', 'Full export, verified restore and full erase'),
+    'bk_note': ('تُحفظ النسخ الاحتياطية كملف JSON. تتحقق الاستعادة من سلامة القيود المحاسبة قبل استبدال أي بيانات، وتُنشأ نسخة أمان تلقائية.', 'Backups are stored as JSON files. Restore verifies accounting entry integrity before replacing any data, and an automatic safety copy is created.'),
+
+    // بيانات المتجر
+    'store_section': ('بيانات المتجر', 'Store profile'),
+    'store_not_set': ('لم يُضبط اسم المتجر بعد', 'Store name not set yet'),
+    'store_tap_edit': ('اضغط للتعديل — يظهر الاسم في الفواتير والتقارير', 'Tap to edit — shown on invoices and reports'),
+    'store_edit_title': ('بيانات المتجر', 'Store profile'),
+    'store_name': ('اسم الشركة أو المحل', 'Company or store name'),
+    'store_name_required': ('اسم المتجر مطلوب', 'Store name is required'),
+    'store_address': ('العنوان (اختياري)', 'Address (optional)'),
+    'store_saved': ('تم حفظ بيانات المتجر', 'Store profile saved'),
+
+    // حول التطبيق
+    'about_desc': ('دفتر نظام محاسبي متكامل لمتجر واحد: مبيعات ومشتريات ومرتجعات، مخزون بدقة المتوسط المرجح، عملاء وموردون، صندوق ومصروفات، ومحاسبة مزدوجة القيد بقيود متوازنة. يعمل محلياً بالكامل دون إنترنت وجميع بياناتك تبقى على جهازك.', 'Daftar is a complete accounting system for a single store: sales, purchases and returns, weighted-average inventory, customers and suppliers, cash box and expenses, and balanced double-entry bookkeeping. It works fully offline and all your data stays on your device.'),
 
     // المبيعات
     'sales_title': ('المبيعات والفواتير', 'Sales & invoices'),

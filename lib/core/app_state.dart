@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../data/db.dart';
 import '../data/repo.dart';
+import '../services/store_service.dart';
 import 'format.dart';
 import 'l10n.dart';
 
@@ -22,6 +23,8 @@ class AppState extends ChangeNotifier {
     themeMode = ThemeMode.values.firstWhere((m) => m.name == t, orElse: () => ThemeMode.light);
     L10n.lang = (_prefs!.getString('lang') ?? 'ar') == 'en' ? AppLang.en : AppLang.ar;
     Repo.instance.onChanged = bump;
+    // أي تغيير في بيانات المتجر (الاسم/الشعار) يُحدّث الواجهات المعروضة
+    StoreService.instance.addListener(bump);
     try {
       await AppDb.get();
     } catch (e) {
